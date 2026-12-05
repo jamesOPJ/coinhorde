@@ -448,6 +448,7 @@ function onEvents(evs, w, now, loud) {
     } else if (e.k === 'phase') {
       if (loud) { toast(t('boss.phase'), 2200); play('boom', 0.6, 0.7); fx.shake = Math.max(fx.shake, 10); }
     } else if (e.k === 'loot') {
+      if (loud && S.match && e.side === S.match.side) noteMission('capture');
       if (loud) play('coins', 0.8);
       const card = cardOf(w.cards, e.from, e.idx);
       if (w.mySide !== undefined && card) S.lootBanner = { mine: e.side === w.mySide, card, until: now + 2200 };
@@ -556,6 +557,14 @@ function endBattle(m) {
   const M = S.match; if (!M) return;
   S.result = { ...m, won: m.winner === M.side, draw: m.winner === null, verify: null, mvp: panelsMyMvp() };
   if (M.botLevel && !M.cup && !M.boss && m.reason !== 'forfeit') S.result.levelChange = noteBotResult(m.winner === M.side, m.winner === 1 - M.side);
+  if (!M.boss && m.winner === M.side) {
+    const prices = (M.cards[M.side] || []).map(c => c.price);
+    noteMission('win');
+    if (prices.some(p => p < 0.01)) noteMission('winCheap');
+    if (prices.some(p => p > 1000)) noteMission('winPricey');
+    if ((M.botLevel || 0) >= 2 || !M.botLevel) noteMission('beatVet');
+  }
+  if (m.raid && !m.raid.short) { noteMission('raids'); noteMission('bossDmg', m.raid.dealt, true); if (m.raid.medal) noteMission('bossMedal'); }
   if (m.raid) {
     // personal bests live on this device, so guests have them too
     const key = 'cw.raidBest.' + m.raid.day, prev = Number(localStorage.getItem(key)) || 0;
@@ -735,6 +744,13 @@ function drawTitle(now) {
       text(ctx, t('btn.battle'), x + bw / 2, y + 27, { size: 28, align: 'center', strokeW: 5 });
       const lv = botLv(), lab = t('bot.vs', { l: t('bot.lv' + lv) }) + '  ' + '★'.repeat(lv) + '☆'.repeat(3 - lv);
       text(ctx, lab, x + bw / 2, y + 50, { size: 11, align: 'center', body: true, weight: 'bold', color: '#5a3a00', stroke: false });
+    },
+  });
+  const md = missionsToday(), done = md.list.filter(x => x.done).length, st = streak();
+  button('missions', bx - 10, 392, bw + 20, 42, '', () => { play('click'); S.screen = 'missions'; }, {
+    skin: 'glass', r: 14, draw: (x, y) => {
+      const l = t('mis.pill', { n: done }) + (st.cur ? '  ·  ' + t('mis.streak', { d: st.cur }) : '');
+      text(ctx, l, x + (bw + 20) / 2, y + 19, { size: fitText(ctx, l, bw, 15), align: 'center', color: done === 3 ? C.green : C.gold, strokeW: 3.5 });
     },
   });
   const BD = S.boss.data?.boss;
@@ -1092,7 +1108,8 @@ function drawResult(now) {
   if (R.bases && S.match) text(ctx, t('res.hp', { a: Math.max(0, Math.round(R.bases[S.match.side])), b: Math.max(0, Math.round(R.bases[1 - S.match.side])) }), cx, y + 76, { size: 12.5, align: 'center', body: true, color: C.dim, stroke: false });
   const bw = 260, bx = cx - bw / 2, by = y + 106 + (R.cup || R.levelChange ? 22 : 0);
   drawMvp(R, cx, bw, by, y, now);
-  button('again', bx, by, bw, 60, R.cup ? t('cups.again') : t('res.again'), () => { const cupId = R.cup; S.match = null; S.result = null; if (cupId && S.cupLast) playCup(S.cupLast); else if (S.room) { S.room = null; S.screen = 'title'; } else playVsBot(); }, { skin: 'gold', size: R.cup ? 22 : 26 });
+  button('share', bx + bw - 78, by, 78, 60, t('btn.share'), () => { play('click'); doShare(R); }, { skin: 'purple', size: 17 });
+  button('again', bx, by, bw - 86, 60, R.cup ? t('cups.again') : t('res.again'), () => { const cupId = R.cup; S.match = null; S.result = null; if (cupId && S.cupLast) playCup(S.cupLast); else if (S.room) { S.room = null; S.screen = 'title'; } else playVsBot(); }, { skin: 'gold', size: R.cup ? 22 : 26 });
   button('toarmy', bx, by + 70, bw, 48, t('res.army'), () => { play('click'); S.armyFor = R.cup && S.cupLast ? S.cupLast : null; S.armyFrom = null; S.match = null; S.result = null; S.screen = 'army'; }, { skin: 'green' });
   button('home', bx, by + 126, bw, 48, t('res.home'), () => { play('click'); S.match = null; S.result = null; S.screen = 'title'; }, { skin: 'blue' });
   if (R.replayId) {
@@ -1447,6 +1464,8 @@ function frame(now) {
     else if (S.screen === 'result') drawResult(now);
     else if (S.screen === 'cups') drawCups(now);
     else if (S.screen === 'boss') drawBossPage(now);
+    else if (S.screen === 'missions') drawMissions(now);
+    if (S.modal === 'share') drawShareModal(now);
     else if (S.screen === 'cupQueue') drawCupQueue(now);
   }
   drawToast(now);
@@ -1601,7 +1620,8 @@ function drawRaidResult(R, cx, now) {
   if (sub) text(ctx, sub, cx, y + 124, { size: fitText(ctx, sub, G.W - 30, 12, true), align: 'center', body: true, color: '#e8e0ff', stroke: false });
   const bw = 260, bx = cx - bw / 2, by = y + 140;
   drawMvp(R, cx, bw, by, y, now);
-  button('again', bx, by, bw, 60, t('res.again'), () => { S.match = null; S.result = null; playBoss(); }, { skin: 'gold', size: 26 });
+  button('share', bx + bw - 78, by, 78, 60, t('btn.share'), () => { play('click'); doShare(R); }, { skin: 'purple', size: 17 });
+  button('again', bx, by, bw - 86, 60, t('res.again'), () => { S.match = null; S.result = null; playBoss(); }, { skin: 'gold', size: 24 });
   button('board', bx, by + 70, bw, 48, t('res.board'), () => { play('click'); S.match = null; S.result = null; openBoss(); }, { skin: 'purple' });
   button('home', bx, by + 126, bw, 48, t('res.home'), () => { play('click'); S.match = null; S.result = null; S.screen = 'title'; }, { skin: 'blue' });
   if (R.replayId) {
@@ -1633,7 +1653,7 @@ function goBack() {
   if (sc === 'cupQueue') { wsSend({ t: 'leave' }); S.screen = 'cups'; return; }
   if (sc === 'cups') { if (S.cups.detail) S.cups.detail = null; else if (S.cups.host) S.cups.host = null; else S.screen = 'title'; return; }
   if (sc === 'army') { searchEl.style.display = 'none'; S.screen = S.armyFrom === 'boss' ? 'boss' : S.armyFor ? 'cups' : 'title'; S.armyFor = null; S.armyFrom = null; return; }
-  if (sc === 'boss') { S.screen = 'title'; return; }
+  if (sc === 'boss' || sc === 'missions') { S.screen = 'title'; return; }
 }
 // the browser/phone back gesture steps back inside the game instead of leaving the site
 addEventListener('popstate', () => { if (S.screen !== 'title' && S.screen !== 'boot' && S.screen !== 'offline') goBack(); });
@@ -1679,3 +1699,166 @@ function drawMvp(R, cx, bw, by, ty, now) {
 }
 
 function cgLink(x, y, w, h) { ui.buttons.push({ id: 'cgLink' + x, x, y, w, h, focusable: false, onClick: () => window.open('https://www.coingecko.com/en/api', '_blank', 'noopener') }); }
+
+
+// ---------------------------------------------------------------- share a result
+// A picture of the result plus a line of text: phones get the system share sheet, desktops a small menu.
+const SHARE_URL = 'https://coinhorde.xyz';
+const MEDAL_EMOJI = { gold: '🥇', silver: '🥈', bronze: '🥉' };
+function shareText(R) {
+  if (R.raid) return t('share.raid', { d: fmtN(R.raid.dealt), s: S.match?.boss?.symbol || '' }) + (R.raid.medal ? ' ' + MEDAL_EMOJI[R.raid.medal] : '');
+  const who = S.match?.botLevel ? t('share.bot', { l: t('bot.lv' + S.match.botLevel) }) : t('share.friend');
+  const mv = R.mvp ? ' ' + t('share.mvp', { c: `${R.mvp.card.symbol} ${t('cls.' + R.mvp.card.cls)}` }) : '';
+  return t(R.won ? 'share.win' : R.draw ? 'share.draw' : 'share.lose', { o: who }) + mv;
+}
+function drawShareCard(R) {
+  const W = 1200, H = 630, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), saved = ctx; ctx = g;
+  try {
+    const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#2d1f5c'); bg.addColorStop(1, '#120d26');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#3f9a45'; g.fillRect(0, H - 92, W, 92); g.fillStyle = '#2c7a35'; g.fillRect(0, H - 92, W, 10);
+    const M = S.match, raid = R.raid, B = M?.boss;
+    const hero = raid ? { image: B.image, symbol: B.symbol, cls: null } : (R.mvp?.card || M?.cards?.[M.side]?.[0]);
+    g.beginPath(); g.arc(290, 300, 205, 0, Math.PI * 2); g.fillStyle = raid ? 'rgba(255,90,90,0.18)' : 'rgba(110,170,255,0.18)'; g.fill();
+    if (hero) {
+      drawToken(g, hero.image, hero.symbol, 290, 300, 150, raid ? 'red' : 'blue');
+      if (hero.cls && hero.cls !== 'fireball') drawGear(g, hero.cls, 290, 300, 150, 1, 0, 0, 0);
+    }
+    if (raid) { g.save(); g.translate(290, 160); g.scale(4, 4); crownSmall(0, 0); g.restore(); }
+    if (raid?.medal) { g.save(); g.translate(430, 420); g.scale(2.2, 2.2); drawMedal(0, 0, raid.medal, 0); g.restore(); }
+    const x = 560;
+    text(g, 'COINHORDE', x, 92, { size: 58, color: C.gold, strokeW: 9 });
+    if (lang === 'zh') text(g, '幣大軍', x + measure(g, 'COINHORDE', 58) + 18, 98, { size: 34, color: C.gold, strokeW: 6 });
+    let head, sub1, sub2;
+    if (raid) {
+      head = raid.killed ? t('res.killed') : t('res.raid', { d: fmtN(raid.dealt) });
+      sub1 = t('card.boss', { s: B.symbol });
+      sub2 = raid.short ? t('res.raidShort') : raid.raids > 1 ? t('res.beat', { p: raid.beat, n: fmtN(raid.raids - 1) }) : t('res.firstRaid');
+    } else {
+      head = R.won ? t('res.win') : R.draw ? t('res.draw') : t('res.lose');
+      sub1 = M?.botLevel ? t('card.vsBot', { l: t('bot.lv' + M.botLevel) }) : t('card.vsFriend');
+      sub2 = R.mvp ? `${t('res.mvp')}${lang === 'zh' ? '：' : ': '}${R.mvp.card.symbol} ${t('cls.' + R.mvp.card.cls)} · ${t('res.mvpDmg', { d: fmtN(R.mvp.dmg), k: R.mvp.kills })}` : '';
+    }
+    text(g, head, x, 205, { size: fitText(g, head, W - x - 40, 84), color: raid ? '#fff' : R.won ? C.gold : '#fff', strokeW: 12 });
+    text(g, sub1, x, 290, { size: fitText(g, sub1, W - x - 40, 34, true), body: true, weight: 'bold', color: '#ffe3a0', strokeW: 6 });
+    if (sub2) text(g, sub2, x, 340, { size: fitText(g, sub2, W - x - 40, 28, true), body: true, weight: 'bold', color: '#a9f3ff', strokeW: 5 });
+    text(g, t('card.tag'), x, 420, { size: fitText(g, t('card.tag'), W - x - 40, 30, true), body: true, weight: 'bold', strokeW: 5 });
+    text(g, 'coinhorde.xyz', 40, H - 44, { size: 40, strokeW: 7 });
+    text(g, t('data'), W - 32, H - 44, { size: 22, align: 'right', body: true, weight: 'bold', strokeW: 4 });
+  } finally { ctx = saved; }
+  return c;
+}
+async function doShare(R) {
+  const card = drawShareCard(R), txt = shareText(R);
+  const blob = await new Promise(r => card.toBlob(r, 'image/png'));
+  noteMission('share');
+  const phone = typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches;
+  if (phone) {
+    try {
+      const file = blob && new File([blob], 'coinhorde.png', { type: 'image/png' });
+      if (file && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text: `${txt} ${SHARE_URL}` });
+      else await navigator.share({ text: txt, url: SHARE_URL });
+      return;
+    } catch (e) { if (e?.name === 'AbortError') return; }
+  }
+  if (S.share?.objUrl) URL.revokeObjectURL(S.share.objUrl);
+  S.share = { txt, card, objUrl: blob ? URL.createObjectURL(blob) : null };
+  S.modal = 'share';
+}
+const SHARE_TO = [
+  ['X', u => `https://x.com/intent/tweet?text=${encodeURIComponent(S.share.txt)}&url=${encodeURIComponent(u)}`],
+  ['Telegram', u => `https://t.me/share/url?url=${encodeURIComponent(u)}&text=${encodeURIComponent(S.share.txt)}`],
+  ['LINE', u => `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(u)}`],
+  ['Threads', u => `https://www.threads.com/intent/post?text=${encodeURIComponent(S.share.txt)}&url=${encodeURIComponent(u)}`],
+  ['Facebook', u => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(u)}`],
+];
+function drawShareModal(now) {
+  shade(0.7);
+  ui.buttons.push({ id: 'shareBlock', x: -9999, y: -9999, w: 99999, h: 99999, focusable: false, onClick: () => {} });   // taps never reach the screen below
+  const w = 320, h = 430, x = G.W / 2 - w / 2, y = Math.max(view.T + 10, (G.land ? 560 : 840) / 2 - h / 2);
+  panel(ctx, x, y, w, h, 'glass', 18, 5);
+  text(ctx, t('share.title'), x + w / 2, y + 28, { size: 22, align: 'center', color: C.gold });
+  if (S.share?.card) ctx.drawImage(S.share.card, x + 16, y + 52, w - 32, (w - 32) * 630 / 1200);
+  const by = y + 52 + (w - 32) * 630 / 1200 + 14;
+  SHARE_TO.forEach(([name, url], i) => {
+    const col = i % 3, row = Math.floor(i / 3), bw = (w - 32 - 16) / 3;
+    button('sh' + name, x + 16 + col * (bw + 8), by + row * 52, bw, 44, name, () => { play('click'); window.open(url(SHARE_URL), '_blank', 'noopener'); }, { skin: 'blue', size: 15 });
+  });
+  const bw = (w - 32 - 16) / 3;
+  button('shCopy', x + 16 + 2 * (bw + 8), by + 52, bw, 44, t('share.copy'), async () => {
+    play('click'); try { await navigator.clipboard.writeText(`${S.share.txt} ${SHARE_URL}`); toast(t('share.copied')); } catch { toast(SHARE_URL, 4000); }
+  }, { skin: 'green', size: 14 });
+  button('shSave', x + 16, by + 104, (w - 40) / 2, 44, t('share.save'), () => {
+    play('click'); if (!S.share.objUrl) return; const a = document.createElement('a'); a.href = S.share.objUrl; a.download = 'coinhorde.png'; document.body.appendChild(a); a.click(); a.remove();
+  }, { skin: 'green', size: 15 });
+  button('shClose', x + w / 2 + 4, by + 104, (w - 40) / 2, 44, t('btn.close'), () => { play('click'); S.modal = null; }, { skin: 'grey', size: 15 });
+}
+
+
+// ---------------------------------------------------------------- daily missions
+// Three a UTC day, the same for everyone (one boss mission + two battle missions), plus a bonus: share a result.
+// Finishing all three extends the streak. Kept on the device: cosmetic only, so guests have them too.
+const MISSIONS = {
+  win: { goal: 1, group: 'battle' }, winCheap: { goal: 1, group: 'battle' }, winPricey: { goal: 1, group: 'battle' },
+  capture: { goal: 2, group: 'battle' }, beatVet: { goal: 1, group: 'battle' },
+  raids: { goal: 2, group: 'boss' }, bossDmg: { goal: 3000, group: 'boss', max: true }, bossMedal: { goal: 1, group: 'boss' },
+};
+const utcDay = (t = Date.now()) => new Date(t).toISOString().slice(0, 10);
+function missionIds(day) {
+  let h = 2166136261; for (const ch of day) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  const r = rand(h), pick = arr => arr.splice(Math.floor(r() * arr.length), 1)[0];
+  const boss = Object.keys(MISSIONS).filter(k => MISSIONS[k].group === 'boss'), battle = Object.keys(MISSIONS).filter(k => MISSIONS[k].group === 'battle');
+  return [pick(boss), pick(battle), pick(battle)];
+}
+function missionsToday() {
+  const day = utcDay();
+  let prog = {}; try { prog = JSON.parse(localStorage.getItem('cw.m.' + day)) || {}; } catch { }
+  const list = missionIds(day).map(id => ({ id, goal: MISSIONS[id].goal, have: Math.min(MISSIONS[id].goal, prog[id] || 0), done: (prog[id] || 0) >= MISSIONS[id].goal }));
+  return { day, prog, list, shared: (prog.share || 0) >= 1 };
+}
+function streak() { try { const s = JSON.parse(localStorage.getItem('cw.streak')) || {}; const alive = s.last === utcDay() || s.last === utcDay(Date.now() - 864e5); return { cur: alive ? s.cur || 0 : 0, best: s.best || 0, last: s.last }; } catch { return { cur: 0, best: 0 }; } }
+function noteMission(kind, amount = 1, isMax = false) {
+  const md = missionsToday(), before = md.list.filter(x => x.done).length;
+  const cur = md.prog[kind] || 0;
+  md.prog[kind] = isMax ? Math.max(cur, amount) : cur + amount;
+  localStorage.setItem('cw.m.' + md.day, JSON.stringify(md.prog));
+  const after = missionsToday(), justDone = after.list.filter(x => x.done && !md.list.find(y => y.id === x.id).done);
+  for (const m of justDone) { toast(t('mis.doneToast', { m: missionLabel(m) }), 2600); play('coins', 0.6); }
+  if (kind === 'share' && !md.shared) toast(t('mis.bonusToast'), 2200);
+  if (before < 3 && after.list.every(x => x.done)) {
+    const st = streak(), y = utcDay(Date.now() - 864e5), cur = st.last === y ? st.cur + 1 : st.last === md.day ? st.cur : 1;
+    localStorage.setItem('cw.streak', JSON.stringify({ cur, best: Math.max(st.best || 0, cur), last: md.day }));
+    setTimeout(() => { toast(t('mis.allDone', { d: cur }), 3200); play('win', 0.6); }, 1400);
+  }
+}
+function missionLabel(m) { return t('mis.' + m.id, { n: fmtN(m.goal) }); }
+function drawMissions(now) {
+  const cx = STAGE_W / 2, md = missionsToday(), st = streak();
+  shade(0.35);
+  button('back', 8, 8, 78, 38, t('btn.back'), () => { play('click'); goBack(); }, { skin: 'grey', size: 16 });
+  text(ctx, t('mis.title'), cx, 28, { size: 26, align: 'center', color: C.gold, strokeW: 6 });
+  const left = Math.max(0, Date.parse(md.day + 'T00:00:00Z') + 864e5 - Date.now()), hh = Math.floor(left / 3600e3), mm = Math.floor(left % 3600e3 / 60e3);
+  text(ctx, t('mis.reset', { h: hh, m: mm }), cx, 62, { size: 12, align: 'center', body: true, color: C.dim, stroke: false });
+  md.list.forEach((m, i) => {
+    const y = 84 + i * 106;
+    panel(ctx, 14, y, STAGE_W - 28, 96, m.done ? 'green' : 'glass', 14, 2);
+    const lab = missionLabel(m);
+    text(ctx, lab, 30, y + 26, { size: fitText(ctx, lab, STAGE_W - 150, 16, true), body: true, weight: 'bold', strokeW: 3 });
+    rr(ctx, 30, y + 48, STAGE_W - 170, 14, 7); ctx.fillStyle = '#120d26'; ctx.fill();
+    if (m.have > 0) { rr(ctx, 30, y + 48, Math.max(14, (STAGE_W - 170) * m.have / m.goal), 14, 7); ctx.fillStyle = m.done ? '#7dff9a' : C.gold; ctx.fill(); }
+    text(ctx, `${fmtN(m.have)} / ${fmtN(m.goal)}`, 30, y + 78, { size: 12, body: true, weight: 'bold', color: '#e8e0ff', stroke: false });
+    if (m.done) text(ctx, '✓', STAGE_W - 66, y + 48, { size: 40, align: 'center', color: '#7dff9a', strokeW: 5 });
+    else button('go' + i, STAGE_W - 122, y + 26, 96, 44, t('mis.go'), () => { if (MISSIONS[m.id].group === 'boss') openBoss(); else playVsBot(); }, { skin: MISSIONS[m.id].group === 'boss' ? 'purple' : 'gold', size: 18 });
+  });
+  const by = 84 + 3 * 106 + 6;
+  panel(ctx, 14, by, STAGE_W - 28, 60, md.shared ? 'green' : 'glass', 14, 2);
+  text(ctx, t('mis.bonus'), 30, by + 30, { size: fitText(ctx, t('mis.bonus'), STAGE_W - 90, 14.5, true), body: true, weight: 'bold', strokeW: 3 });
+  if (md.shared) text(ctx, '✓', STAGE_W - 66, by + 30, { size: 30, align: 'center', color: '#7dff9a', strokeW: 4 });
+  const sy = by + 92;
+  text(ctx, t('mis.streakNow', { d: st.cur }), cx, sy, { size: 24, align: 'center', color: st.cur ? C.gold : '#fff', strokeW: 5 });
+  text(ctx, t('mis.streakBest', { d: st.best }), cx, sy + 30, { size: 13, align: 'center', body: true, color: C.dim, stroke: false });
+  text(ctx, t('mis.how'), cx, sy + 58, { size: fitText(ctx, t('mis.how'), STAGE_W - 40, 12, true), align: 'center', body: true, color: '#e8e0ff', stroke: false });
+  button('misBattle', cx - 125, 712, 250, 54, t('btn.battle'), playVsBot, { skin: 'gold', size: 24 });
+  button('misBoss', cx - 125, 772, 250, 46, t('btn.boss'), openBoss, { skin: 'purple', size: 20 });
+}
