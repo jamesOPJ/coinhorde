@@ -57,7 +57,8 @@ energy 1.25x) and follows you: two wins in a row bring the next level, two losse
 a player-like bot beats the Rookie 90%, the Veteran 48% and the Ace 10% of the time.
 Raids give medals (bronze at 30% of the boss's HP, silver at 60%, gold for the kill), tell you what share of today's
 raids you beat and your personal best (kept on the device, so no wallet is needed), and every result screen names your
-MVP card: which coin and class did the most damage.
+MVP card: which coin and class did the most damage. Three daily missions (the same for everyone, new each UTC day)
+build a streak, and any result can be shared as a picture card to X, Telegram, LINE, Threads or the phone's share sheet.
 
 **My Army** lets you pick a class and a coin for each of your 4 cards: popular coins,
 a search over every coin CoinGecko lists, or the coins in your own Solana wallet.
