@@ -140,7 +140,7 @@ export async function markets(ids, maxAgeMs = 30000, { staleOkMs = 0 } = {}) {
   }
   const out = {};
   // never hand out a price older than the caller accepts (e.g. CoinGecko stopped returning that coin)
-  const oldest = Date.now() - Math.max(maxAgeMs, staleOkMs);
+  const oldest = now - Math.max(maxAgeMs, staleOkMs);   // measured from the start of this call: a slow queue must not age out what it just fetched
   for (const id of ids) { const m = market.get(id); if (m && !m.missing && m.fetchedAt >= oldest) out[id] = m; }
   return out;
 }
