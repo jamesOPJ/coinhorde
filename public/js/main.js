@@ -730,6 +730,13 @@ function drawTitle(now) {
   text(ctx, t('title.sub1'), cx, 226, { size: fitText(ctx, t('title.sub1'), 340, 12.5, true), align: 'center', body: true, weight: 'bold', color: '#ffe3a0', strokeW: 3.5 });
   text(ctx, t('title.sub2'), cx, 245, { size: fitText(ctx, t('title.sub2'), 340, 12.5, true), align: 'center', body: true, weight: 'bold', color: '#a9f3ff', strokeW: 3.5 });
   const bw = 250, bx = cx - bw / 2;
+  button('battle', bx, 520, bw, 62, '', playVsBot, {
+    skin: 'gold', draw: (x, y) => {
+      text(ctx, t('btn.battle'), x + bw / 2, y + 27, { size: 28, align: 'center', strokeW: 5 });
+      const lv = botLv(), lab = t('bot.vs', { l: t('bot.lv' + lv) }) + '  ' + '★'.repeat(lv) + '☆'.repeat(3 - lv);
+      text(ctx, lab, x + bw / 2, y + 50, { size: 11, align: 'center', body: true, weight: 'bold', color: '#5a3a00', stroke: false });
+    },
+  });
   const BD = S.boss.data?.boss;
   button('boss', bx - 10, 446, bw + 20, 62, '', openBoss, {
     skin: 'purple', draw: (x, y) => {
@@ -737,13 +744,6 @@ function drawTitle(now) {
       const l1 = BD ? t('boss.today', { s: BD.symbol }) : t('btn.boss'), l2 = BD ? (BD.source === 'trending' ? t('boss.src', { n: BD.trendRank || 1 }) : t('boss.fallback')) : t('boss.loading');
       text(ctx, l1, x + 66, y + 22, { size: fitText(ctx, l1, bw - 70, 19), strokeW: 4 });
       text(ctx, l2, x + 66, y + 45, { size: fitText(ctx, l2, bw - 70, 11, true), body: true, weight: 'bold', color: '#ffe3a0', stroke: false });
-    },
-  });
-  button('battle', bx, 520, bw, 62, '', playVsBot, {
-    skin: 'gold', draw: (x, y) => {
-      text(ctx, t('btn.battle'), x + bw / 2, y + 27, { size: 28, align: 'center', strokeW: 5 });
-      const lv = botLv(), lab = t('bot.vs', { l: t('bot.lv' + lv) }) + '  ' + '★'.repeat(lv) + '☆'.repeat(3 - lv);
-      text(ctx, lab, x + bw / 2, y + 50, { size: 11, align: 'center', body: true, weight: 'bold', color: '#5a3a00', stroke: false });
     },
   });
   button('duel', bx, 592, bw, 48, t('btn.duel'), () => { play('click'); createRoom('practice'); }, { skin: 'blue' });
@@ -758,6 +758,7 @@ function drawTitle(now) {
   button('lang', STAGE_W - 104, 10, 46, 34, lang === 'zh' ? 'EN' : '中', () => { setLang(lang === 'zh' ? 'en' : 'zh'); searchEl.placeholder = t('search.ph'); play('click'); }, { skin: 'dark', size: 16, focusable: false });
   button('mute', STAGE_W - 52, 10, 42, 34, '', () => { setMuted(!audio.muted); }, { skin: 'dark', focusable: false, draw: (x, y) => speaker(x + 21, y + 15, audio.muted) });
   text(ctx, t('data') + ' · Solana', cx, 830, { size: 9.5, align: 'center', body: true, color: C.dim, stroke: false });
+  cgLink(cx - 90, 820, 180, 20);
   if (S.modal === 'duel') drawDuelModal();
 }
 function speaker(x, y, muted) {
@@ -860,6 +861,7 @@ function drawArmy(now) {
   ctx.restore();
   if (rows.length > maxRows) text(ctx, t('scroll', { a: S.listScroll + 1, b: Math.min(rows.length, S.listScroll + maxRows), n: rows.length }), 14, ly + lh + 10, { size: 10, body: true, color: C.dim, stroke: false });
   text(ctx, t('data'), STAGE_W - 12, ly + lh + 10, { size: 10, align: 'right', body: true, color: C.dim, stroke: false });
+  cgLink(STAGE_W - 150, ly + lh, 144, 20);
   S.listRect = { x: 6, y: listTop, w: STAGE_W - 12, h: ly + lh - listTop, rowH };
   if (S.armyFor) {
     const A = S.armyFor, has = S.deck.some(d => d.coin === A.coin);
@@ -990,6 +992,7 @@ function drawBattle(now) {
   text(ctx, clock, G.W / 2, TOP_H / 2, { size: 20, align: 'center', color: secs <= 10 ? C.red : '#fff' });
   // double energy is shown on the energy bar itself, so it never covers the CoinGecko credit on narrow screens
   text(ctx, t('data'), G.W - 12, TOP_H / 2, { size: 9, align: 'right', body: true, color: C.dim, stroke: false });
+  cgLink(G.W - 130, 6, 124, TOP_H - 12);
   const hy = AY + G.AH;
   if (G.land) panel(ctx, 0, hy, G.W, HUD_H + 20, 'glass', 0, 0);
   else panel(ctx, view.L, hy, view.R - view.L, Math.max(HUD_H, view.B - hy) + 4, 'glass', 0, 0);
@@ -1546,6 +1549,7 @@ function drawBossPage(now) {
     skin: 'glass', r: 14, draw: (bx, by) => { S.deck.forEach((c, i) => { const m = S.coinMeta.get(c.coin); unitIcon(c.cls, cx - 84 + i * 56, by + 25, 11, m?.image, m?.symbol, 'none', now); }); },
   });
   text(ctx, t('data'), cx, 830, { size: 9.5, align: 'center', body: true, color: C.dim, stroke: false });
+  cgLink(cx - 80, 820, 160, 20);
 }
 // the boss stands where the enemy castle would be: its coin, a crown, an aura that heats up with each phase
 function drawBossBody(w, now) {
@@ -1673,3 +1677,5 @@ function drawMvp(R, cx, bw, by, ty, now) {
   text(ctx, nm, x + 52 + measure(ctx, t('res.mvp'), 12) + 8, y + 15, { size: fitText(ctx, nm, 150, 13), strokeW: 3 });
   text(ctx, l, x + 52, y + 33, { size: fitText(ctx, l, w - 64, 11.5, true), body: true, weight: 'bold', color: '#e8e0ff', stroke: false });
 }
+
+function cgLink(x, y, w, h) { ui.buttons.push({ id: 'cgLink' + x, x, y, w, h, focusable: false, onClick: () => window.open('https://www.coingecko.com/en/api', '_blank', 'noopener') }); }

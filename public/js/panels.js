@@ -122,7 +122,7 @@ function intelHtml() {
     <h3 class="opp">${esc(t('prep.opp'))} · ${esc(M.names[1 - M.side])}</h3>${opp.map(row).join('')}
     <h3 class="me">${esc(t('prep.you'))}</h3>${me.map(row).join('')}
     ${mvp && mvp.dmg > 0 ? `<p class="sub" style="margin-top:10px;color:#ffd54a">${esc(t('side.mvp', { c: `${mvp.card.symbol} ${t('cls.' + mvp.card.cls)}` }))}</p>` : ''}
-    <p class="sub" style="margin-top:6px">${esc(t('data'))}</p></div>`;
+    <p class="sub" style="margin-top:6px"><a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener" style="color:inherit">${esc(t('data'))}</a></p></div>`;
 }
 function feedHtml() {
   return `<div class="box"><h2>${esc(t('side.report'))}</h2><p class="sub">${esc(t('side.reportSub'))}</p>
@@ -132,7 +132,7 @@ function howHtml() {
   return `<div class="box"><h2>${esc(t('side.how'))}</h2><ol>${[1, 2, 3, 4, 5].map(i => `<li>${esc(t('how.' + i))}</li>`).join('')}</ol></div>`;
 }
 function chartHtml() {
-  return `<div class="box"><h2>${esc(t('side.chart'))}</h2><p class="sub">${esc(t('side.chartSub'))}</p><canvas id="priceChart"></canvas><p class="sub" style="margin-top:6px">${esc(t('data'))}</p></div>`;
+  return `<div class="box"><h2>${esc(t('side.chart'))}</h2><p class="sub">${esc(t('side.chartSub'))}</p><canvas id="priceChart"></canvas><p class="sub" style="margin-top:6px"><a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener" style="color:inherit">${esc(t('data'))}</a></p></div>`;
 }
 const chartImgs = new Map();
 function drawChart(pool) {
