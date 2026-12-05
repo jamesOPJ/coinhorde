@@ -262,7 +262,7 @@ function botDeck(rng) {
 
 async function lockCards(decks) {
   const ids = decks.flat().map(c => c.coin.slice(3));
-  const m = await px.markets(ids, 10 * 60e3, { staleOkMs: 3600e3 }); // CoinGecko's own update time is shown with every locked price
+  const m = await px.markets(ids, px.freshMs(), { staleOkMs: 3600e3 }); // CoinGecko's own update time is shown with every locked price
   return decks.map(d => d.map(c => {
     const coin = m[c.coin.slice(3)];
     if (!coin || !(coin.price > 0)) throw new Error(`No price for ${c.coin.slice(3)}`);

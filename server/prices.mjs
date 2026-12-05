@@ -20,6 +20,9 @@ const PLANS = {
   none: { base: 'https://api.coingecko.com/api/v3', header: null, gapMs: 6000 },
 };
 let plan = 'none';
+// which .env name holds the key in use: the main key (Demo or a paid plan), or COINGECKO_DEMO_KEY as a fallback
+// when the main key stops working (e.g. the hackathon's Analyst access ends on 31 Dec 2026)
+let keyVar = 'COINGECKO_API_KEY', lastRedetect = 0;
 let lastCall = 0;
 let queue = Promise.resolve();
 export const stats = { calls: 0, errors: 0, plan: 'none', today: 0, day: null, cap: 0, capHits: 0 };
@@ -36,7 +39,7 @@ function underBudget() {
 async function rawGet(p, planName = plan) {
   const P = PLANS[planName];
   const headers = { accept: 'application/json', 'user-agent': 'coinhorde/1.0' };
-  if (P.header) headers[P.header] = process.env.COINGECKO_API_KEY;
+  if (P.header) headers[P.header] = process.env[keyVar];
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 10000);
   try {
@@ -61,6 +64,13 @@ export function cg(p, { tries = 3 } = {}) {
       try { res = await rawGet(p); } catch (e) { res = { status: 0, body: null }; }
       if (res.status === 200) return res.body;
       stats.errors++;
+      if ((res.status === 401 || res.status === 403) && plan !== 'none' && Date.now() - lastRedetect > 10 * 60e3) {
+        lastRedetect = Date.now();
+        console.log(new Date().toISOString(), 'CoinGecko key refused (HTTP ' + res.status + '): checking the keys again');
+        await detectPlan();
+        console.log(new Date().toISOString(), 'CoinGecko now:', stats.plan, stats.key);
+        continue;
+      }
       if (res.status === 429 || res.status >= 500 || res.status === 0) {
         await new Promise(r => setTimeout(r, 2000 * (attempt + 1)));
         continue;
@@ -76,18 +86,23 @@ export function cg(p, { tries = 3 } = {}) {
 }
 
 export async function detectPlan() {
-  const key = process.env.COINGECKO_API_KEY;
-  if (!key) { plan = 'none'; stats.plan = plan; return plan; }
   const want = (process.env.COINGECKO_PLAN || '').toLowerCase();
-  for (const cand of want ? [want] : ['pro', 'demo']) {
-    try {
-      const r = await rawGet('/ping', cand);
-      if (r.status === 200) { plan = cand; stats.plan = plan; return plan; }
-    } catch { /* try next */ }
+  for (const [name, cands] of [['COINGECKO_API_KEY', want ? [want] : ['pro', 'demo']], ['COINGECKO_DEMO_KEY', ['demo']]]) {
+    if (!process.env[name]) continue;
+    keyVar = name;
+    for (const cand of cands) {
+      try {
+        const r = await rawGet('/ping', cand);
+        if (r.status === 200) { plan = cand; stats.plan = plan; stats.key = name === 'COINGECKO_API_KEY' ? 'main' : 'demo fallback'; return plan; }
+      } catch { /* try next */ }
+    }
   }
-  plan = 'none'; stats.plan = 'key rejected, using keyless';
+  keyVar = 'COINGECKO_API_KEY';
+  plan = 'none'; stats.plan = process.env.COINGECKO_API_KEY ? 'key rejected, using keyless' : 'none'; stats.key = 'none';
   return plan;
 }
+// a paid plan gets fresher prices
+export const freshMs = () => plan === 'pro' ? 2 * 60e3 : 10 * 60e3;
 export const hasOnchain = () => plan === 'pro' || plan === 'demo';
 
 // ---------- coin market data (price + logo + name), cached ----------
@@ -158,8 +173,11 @@ function localSearch(q) {
 export function startWarm(baseIds) {
   markets(baseIds, 50e3).catch(() => {}).finally(() => refreshTop().catch(() => {}));
   // one call every 10 minutes keeps the coins people use fresh; the top-500 list changes slowly
-  setInterval(() => { markets([...new Set([...baseIds, ...hot])].slice(0, 200), 9 * 60e3).catch(() => {}); }, 10 * 60e3).unref();
-  setInterval(() => { refreshTop().catch(() => {}); }, 6 * 3600e3).unref();
+  // Demo: one call every 10 minutes; a paid plan: every 2 minutes (the interval follows the plan in use)
+  const warm = () => { markets([...new Set([...baseIds, ...hot])].slice(0, 200), freshMs() - 60e3).catch(() => {}); setTimeout(warm, freshMs()).unref(); };
+  setTimeout(warm, freshMs()).unref();
+  const top = () => { refreshTop().catch(() => {}); setTimeout(top, plan === 'pro' ? 3600e3 : 6 * 3600e3).unref(); };
+  setTimeout(top, plan === 'pro' ? 3600e3 : 6 * 3600e3).unref();
 }
 
 // ---------- search ----------
