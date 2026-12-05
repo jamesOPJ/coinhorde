@@ -1252,7 +1252,16 @@ function drawCups(now) {
   if (cfg && !cfg.enabled) text(ctx, t('cups.off'), cx, 220, { size: 16, align: 'center', body: true, weight: 'bold' });
   else if (!S.cups.list.length) text(ctx, S.cups.loading ? '…' : t('cups.none'), cx, 220, { size: 16, align: 'center', body: true, weight: 'bold' });
   const nowS = Date.now() / 1000;
-  S.cups.list.slice(0, 3).forEach((c, i) => {
+  // a prize waiting to be claimed comes first, then live cups; 3 to a page
+  const rank = c => (c.myPlace !== null && c.myPlace !== undefined && !c.myClaimed) ? 0 : c.status === 'live' ? 1 : 2;
+  const L = S.cups.list.map((c, i) => [c, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(a => a[0]);
+  const pages = Math.max(1, Math.ceil(L.length / 3)), pg = Math.min(S.cups.page || 0, pages - 1);
+  if (pages > 1) {
+    button('cupPrev', 20, 730, 74, 40, '◀', () => { S.cups.page = (pg - 1 + pages) % pages; play('hover'); }, { skin: 'steel', size: 18 });
+    text(ctx, t('cups.page', { p: pg + 1, n: pages }), cx, 750, { size: 15, align: 'center', body: true, weight: 'bold', strokeW: 3 });
+    button('cupNext', STAGE_W - 94, 730, 74, 40, '▶', () => { S.cups.page = (pg + 1) % pages; play('hover'); }, { skin: 'steel', size: 18 });
+  }
+  L.slice(pg * 3, pg * 3 + 3).forEach((c, i) => {
     const y = 146 + i * 196, x = 8, w = STAGE_W - 16, h = 186;
     panel(ctx, x, y, w, h, c.status === 'live' ? 'blue' : 'dark', 16, 4);
     drawToken(ctx, c.image, c.symbol, x + 40, y + 42, 26, 'none');

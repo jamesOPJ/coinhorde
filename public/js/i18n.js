@@ -71,6 +71,7 @@ const D = {
   'cups.queue': ['配對中', 'FINDING A MATCH'],
   'cups.queueSub': ['{s} 秒內沒有真人就跟電腦打', 'Playing the bot in {s}s if no player shows up'],
   'cups.cardLeft': ['{s} 的牌可出兵 {n} 次', 'Your {s} card can deploy {n} times'],
+  'cups.page': ['第 {p} / {n} 頁', 'Page {p} of {n}'],
   'cups.gain': ['盃賽 +{n} 分', 'Cup +{n} pts'],
   'btn.boss': ['每日王', 'DAILY BOSS'],
   'btn.leave': ['離開', 'LEAVE'],
