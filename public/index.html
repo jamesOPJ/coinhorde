@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1b1424">
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/assets/icon-180.png">
+<title>Coinhorde — every coin is a soldier</title>
+<meta name="description" content="A real-time 2D battle game where every coin is a soldier. Pricey coins hit hard and slow, cheap coins hit light and fast. Prices by CoinGecko, wallets on Solana.">
+<link rel="preload" href="/assets/fonts/LilitaOne-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<style>
+  html,body{margin:0;height:100%;background:#1b1424;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  #game{display:block;position:fixed;left:0;top:0;touch-action:none;cursor:pointer;box-shadow:0 0 40px rgba(0,0,0,0.5)}
+  #search{position:fixed;display:none;box-sizing:border-box;border:3px solid #1a1630;background:#fff8e6;color:#1a1630;padding:0 12px;font-family:"PingFang TC","Noto Sans CJK TC",system-ui,sans-serif;font-weight:600;border-radius:12px;-webkit-appearance:none;appearance:none;outline:none}
+  #search::placeholder{color:#9a8a6a}
+  .side{position:fixed;top:50%;transform:translateY(-50%);display:none;color:#fffdf6;font-family:"PingFang TC","Noto Sans CJK TC",system-ui,sans-serif;font-weight:600;user-select:none}
+  .side .box{background:linear-gradient(#3a3266,#262049);border:3px solid #120f26;border-radius:18px;box-shadow:0 5px 0 rgba(0,0,0,.35);padding:14px 14px 10px;margin-bottom:14px}
+  .side h2{margin:0 0 4px;font:24px "Lilita One","PingFang TC","Noto Sans CJK TC",sans-serif;color:#ffd54a;text-shadow:0 2px 0 #1a1630,2px 0 0 #1a1630,-2px 0 0 #1a1630,0 -2px 0 #1a1630,0 4px 0 #1a1630}
+  .side .sub{font-size:12px;color:#c9c2e6;margin:0 0 8px}
+  .side h3{margin:10px 0 4px;font:16px "Lilita One","PingFang TC","Noto Sans CJK TC",sans-serif}
+  .side .row{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:10px;background:rgba(255,255,255,.07);margin:4px 0;font-size:13px}
+  .side .row img{width:22px;height:22px;border-radius:50%;border:2px solid #1a1630;background:#fff;flex:none}
+  .side .row .sym{font:15px "Lilita One",sans-serif;min-width:52px}
+  .side .row .cls{color:#c9c2e6;font-size:12px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .side .row .num{font:15px "Lilita One",sans-serif;text-align:right;min-width:42px}
+  .side .row.mvp{background:rgba(255,213,74,.22);outline:2px solid #ffd54a}
+  .side .bar{height:5px;border-radius:3px;background:linear-gradient(90deg,#ffd54a,#f29d1b);margin-top:3px}
+  .side .heavy{color:#ffcf5a}.side .rapid{color:#7ff0ff}.side .mid{color:#e7e2ff}
+  .side .me{color:#8cc2ff}.side .opp{color:#ff8f99}
+  .side .feed{font-size:13px;line-height:1.45;max-height:62vh;overflow:hidden}
+  .side .feed div{padding:4px 2px 4px 4px;border-bottom:1px solid rgba(255,255,255,.08)}
+  .side .feed div.new{animation:pop .25s ease-out}
+  .side .feed b{font-family:"Lilita One",sans-serif;font-weight:400}
+  .side ol{margin:4px 0 0 18px;padding:0;font-size:14px;line-height:1.6}
+  .side canvas{width:100%;display:block;border-radius:12px;background:rgba(0,0,0,.2)}
+  @keyframes pop{from{transform:translateX(-8px);opacity:0}to{transform:none;opacity:1}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<aside id="leftPanel" class="side"></aside>
+<aside id="rightPanel" class="side"></aside>
+<input id="search" type="search" placeholder="Search any coin: name, ticker, Solana mint" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60">
+<script type="module" src="/js/main.js"></script>
+</body>
+</html>

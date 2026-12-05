@@ -1,0 +1,17 @@
+{
+  "name": "coinwar",
+  "version": "1.0.0",
+  "description": "Every coin is a soldier: a real-time 2D battle game with CoinGecko prices and Solana wallets",
+  "main": "server/index.mjs",
+  "scripts": {
+    "start": "node server/index.mjs",
+    "test": "node test/run.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "ws": "^8.23.1"
+  },
+  "private": true
+}

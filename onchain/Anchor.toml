@@ -1,0 +1,22 @@
+[toolchain]
+package_manager = "npm"
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.localnet]
+coinwar_cup = "2T7BudvNDBhV2CiZCkaPCRB6ZDB15wytXWvheTuWJjZQ"
+
+[programs.devnet]
+coinwar_cup = "2T7BudvNDBhV2CiZCkaPCRB6ZDB15wytXWvheTuWJjZQ"
+
+[registry]
+url = "https://api.apr.dev"
+
+[provider]
+cluster = "localnet"
+wallet = "keys/localnet-wallet.json"
+
+[scripts]
+test = "bash scripts/test.sh"

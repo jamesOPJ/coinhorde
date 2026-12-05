@@ -1,0 +1,168 @@
+[
+ {
+  "id": "M01",
+  "check": "settle: signer must be cup.referee (has_one)",
+  "verdict": "KILLED",
+  "failed_tests": [
+   "config_only_upgrade_authority_inits_and_only_admin_updates",
+   "wrong_referee_cannot_settle"
+  ]
+ },
+ {
+  "id": "M02",
+  "check": "settle: only after end_ts",
+  "verdict": "KILLED",
+  "failed_tests": [
+   "settle_before_end_fails"
+  ]
+ },
+ {
+  "id": "M03",
+  "check": "settle: only once",
+  "verdict": "KILLED",
+  "failed_tests": [
+   "double_settle_fails"
+  ]
+ },
+ {
+  "id": "M04",
+  "check": "settle: closes 7 days after end",
+  "verdict": "KILLED",
+  "failed_tests": [
+   "referee_absent_refund_after_7_days"
+  ]
+ },
+ {
+  "id": "M05",
+  "check": "claim: claimed flag checked",
+  "verdict": "KILLED",
+  "failed_tests": [
+   "double_claim_fails"
+  ]
+ },
+ {
+  "id": "M06",
+  "check": "claim: claimed flag set",
+  "verdict": "KILLED",
+  "failed_tests": [
+   "double_claim_fails",
+   "happy_path_three_winners_exact_amounts_fee_to_treasury",
+   "token_2022_prize_mint"
+  ]
+ },
+ {
+  "id": "M07",
+  "check": "claim: winners[place] == signer",
+  "verdict": "KILLED",
+  "failed_tests": [
+   "non_winner_cannot_claim"
+  ]
+ },
+ {
+  "id": "M08",
+  "check": "claim: destination owned by winner",
+  "verdict": "KILLED",
+  "failed_tests": [
+   "claim_into_someone_elses_token_account_fails"
+  ]
+ },
+ {
+  "id": "M09",
+  "check": "create: payout_bps sum == 10000",
+  "verdict": "KILLED",
+  "failed_tests": [
+   "bps_not_summing_to_10000_fails"
+  ]
+ },
+ {
+  "id": "M10",
+  "check": "create: start >= now - 60s",
+  "verdict": "KILLED",
+  "failed_tests": [
+   "create_cup_validates_amount_schedule_and_accounts"
+  ]
+ },
+ {
+  "id": "M11",
+  "check": "create: fee paid to treasury",
+  "verdict": "KILLED",
+  "failed_tests": [
+   "cancel_before_start_refunds_prize_not_fee",
+   "config_only_upgrade_authority_inits_and_only_admin_updates",
+   "happy_path_three_winners_exact_amounts_fee_to_treasury"
+  ]
+ },
+ {
+  "id": "M12",
+  "check": "create: treasury == config.treasury (has_one)",
+  "verdict": "KILLED",
+  "failed_tests": [
+   "create_cup_validates_amount_schedule_and_accounts"
+  ]
+ },
+ {
+  "id": "M13",
+  "check": "create: prize = amount the vault received",
+  "verdict": "KILLED",
+  "failed_tests": [
+   "token_2022_transfer_fee_mint_records_received_and_still_closes"
+  ]
+ },
+ {
+  "id": "M14",
+  "check": "cancel: only before start_ts",
+  "verdict": "KILLED",
+  "failed_tests": [
+   "cancel_after_start_fails"
+  ]
+ },
+ {
+  "id": "M15",
+  "check": "cancel/sweep: signer == cup.sponsor (has_one)",
+  "verdict": "KILLED",
+  "failed_tests": [
+   "cancel_before_start_refunds_prize_not_fee",
+   "sweep_before_allowed_fails"
+  ]
+ },
+ {
+  "id": "M16",
+  "check": "sweep (settled): all claimed or end + 30 days",
+  "verdict": "KILLED",
+  "failed_tests": [
+   "sweep_before_allowed_fails"
+  ]
+ },
+ {
+  "id": "M17",
+  "check": "sweep (unsettled): end + 7 days",
+  "verdict": "KILLED",
+  "failed_tests": [
+   "sweep_before_allowed_fails"
+  ]
+ },
+ {
+  "id": "M18",
+  "check": "sweep/cancel: harvest Token-2022 withheld fees before close",
+  "verdict": "KILLED",
+  "failed_tests": [
+   "token_2022_transfer_fee_mint_records_received_and_still_closes"
+  ]
+ },
+ {
+  "id": "M19",
+  "check": "init_config: only the upgrade authority",
+  "verdict": "KILLED",
+  "failed_tests": [
+   "config_only_upgrade_authority_inits_and_only_admin_updates"
+  ]
+ },
+ {
+  "id": "M20",
+  "check": "update_config: admin only (has_one)",
+  "verdict": "KILLED",
+  "failed_tests": [
+   "config_only_upgrade_authority_inits_and_only_admin_updates"
+  ]
+ }
+]

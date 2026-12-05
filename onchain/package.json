@@ -1,0 +1,25 @@
+{
+  "name": "coinwar-onchain",
+  "private": true,
+  "license": "MIT",
+  "description": "Coin War cup program: client builders and local smoke test",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "bash scripts/test.sh",
+    "smoke": "bash scripts/smoke-local.sh"
+  },
+  "dependencies": {
+    "@solana/spl-token": "0.4.15",
+    "@solana/web3.js": "1.99.0"
+  },
+  "overrides": {
+    "rpc-websockets": {
+      "uuid": "^11.1.0"
+    }
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.2"
+  }
+}
