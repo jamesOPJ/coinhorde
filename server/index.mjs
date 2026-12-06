@@ -10,6 +10,7 @@ import * as px from './prices.mjs';
 import { makeBot, BOT_REGEN } from './bot.mjs';
 import * as boss from './boss.mjs';
 import * as cups from './cups.mjs';
+import * as stats from './stats.mjs';
 
 px.loadEnv();
 const PORT = Number(process.env.PORT || 5053);
@@ -29,7 +30,7 @@ setInterval(pruneReplays, 3600e3).unref();
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 process.on('unhandledRejection', e => log('unhandledRejection', e?.message || e));
 process.on('uncaughtException', e => log('uncaughtException', e?.stack || e));
-for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { try { boss.flushSync(); } catch { } process.exit(0); });
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { try { boss.flushSync(); } catch { } try { stats.flush(); } catch { } process.exit(0); });
 
 export const DEFAULT_DECK = [
   { cls: 'knight', coin: 'cg:bitcoin' },
@@ -140,9 +141,14 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === '/api/coins') {
       if (!allow('c:' + ip, 20)) return json(res, 429, { error: 'Too many requests' });
-      const ids = (url.searchParams.get('keys') || '').split(',').filter(k => k.startsWith('cg:')).map(k => k.slice(3)).slice(0, 12);
-      const m = await px.markets(ids, 10 * 60e3, { staleOkMs: 6 * 3600e3 });
-      return json(res, 200, { coins: ids.filter(id => m[id]).map(id => px.publicCoin(m[id])) });
+      const keys = (url.searchParams.get('keys') || '').split(',').slice(0, 12);
+      const ids = keys.filter(k => k.startsWith('cg:')).map(k => k.slice(3));
+      const m = ids.length ? await px.markets(ids, 10 * 60e3, { staleOkMs: 6 * 3600e3 }) : {};
+      const coins = ids.filter(id => m[id]).map(id => px.publicCoin(m[id]));
+      for (const k of keys.filter(k => k.startsWith('sol:')).slice(0, 4)) {
+        try { const d = await px.dexToken(k.slice(4), 10 * 60e3); coins.push(px.dexRow(d.why === 'listed' ? { ...d, why: null } : d)); } catch { }
+      }
+      return json(res, 200, { coins });
     }
     if (url.pathname === '/api/nonce') {
       if (!allow('n:' + ip, 20)) return json(res, 429, { error: 'Too many requests' });
@@ -178,6 +184,30 @@ const server = http.createServer(async (req, res) => {
       if (!fs.existsSync(f)) return json(res, 404, { error: 'No such replay' });
       res.writeHead(200, { 'content-type': 'application/json' });
       return fs.createReadStream(f).pipe(res);
+    }
+    if (url.pathname === '/api/img') {
+      // logos of DEX-only tokens: GeckoTerminal's image host sends no CORS header, and the game draws logos on a canvas
+      const u = url.searchParams.get('u') || '';
+      if (!/^https:\/\/assets\.geckoterminal\.com\/[A-Za-z0-9._\/-]{4,200}$/.test(u)) return json(res, 400, { error: 'Bad image' });
+      let hit = imgCache.get(u);
+      if (!hit) {
+        if (!allow('i:' + ip, 60)) return json(res, 429, { error: 'Too many requests' });
+        try {
+          const r = await fetch(u, { signal: AbortSignal.timeout(6000), redirect: 'error' });
+          const type = (r.headers.get('content-type') || '').split(';')[0].trim();
+          if (!r.ok || !/^image\/(png|jpeg|webp|gif)$/.test(type) || Number(r.headers.get('content-length') || 0) > 400e3) throw new Error('not an image');
+          const buf = Buffer.from(await r.arrayBuffer());
+          if (buf.length > 400e3) throw new Error('too big');
+          hit = { type, buf }; imgCache.set(u, hit);
+          if (imgCache.size > 300) imgCache.delete(imgCache.keys().next().value);
+        } catch { return json(res, 404, { error: 'No image' }); }
+      }
+      res.writeHead(200, { 'content-type': hit.type, 'cache-control': 'public, max-age=86400', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'" });
+      return res.end(hit.buf);
+    }
+    if (url.pathname === '/api/stats') {
+      if (!allow('st:' + ip, 30)) return json(res, 429, { error: 'Too many requests' });
+      return json(res, 200, stats.summary());
     }
     if (url.pathname === '/api/boss') {
       if (!allow('b:' + ip, 60)) return json(res, 429, { error: 'Too many requests' });
@@ -243,7 +273,7 @@ function validDeck(deck) {
   if (!Array.isArray(deck) || deck.length !== 4) return null;
   const out = [];
   for (const c of deck) {
-    if (!c || !sim.CLASS_IDS.includes(c.cls) || typeof c.coin !== 'string' || !/^cg:[a-z0-9-]{1,90}$/.test(c.coin)) return null;
+    if (!c || !sim.CLASS_IDS.includes(c.cls) || typeof c.coin !== 'string' || !/^(cg:[a-z0-9-]{1,90}|sol:[1-9A-HJ-NP-Za-km-z]{32,44})$/.test(c.coin)) return null;
     out.push({ cls: c.cls, coin: c.coin });
   }
   return out;
@@ -261,13 +291,21 @@ function botDeck(rng) {
 }
 
 async function lockCards(decks) {
-  const ids = decks.flat().map(c => c.coin.slice(3));
-  const m = await px.markets(ids, px.freshMs(), { staleOkMs: 3600e3 }); // CoinGecko's own update time is shown with every locked price
+  const all = decks.flat();
+  const ids = all.filter(c => c.coin.startsWith('cg:')).map(c => c.coin.slice(3));
+  const m = ids.length ? await px.markets(ids, px.freshMs(), { staleOkMs: 3600e3 }) : {}; // CoinGecko's own update time is shown with every locked price
+  // Solana tokens outside the main list: CoinGecko's on-chain DEX price, fetched now (its time is shown instead)
+  const dex = {};
+  for (const mint of new Set(all.filter(c => c.coin.startsWith('sol:')).map(c => c.coin.slice(4)))) {
+    const d = await px.dexToken(mint);
+    if (d.why && d.why !== 'listed') throw new Error(`No price for ${d.coin.symbol}`);
+    dex[mint] = d.coin;
+  }
   return decks.map(d => d.map(c => {
-    const coin = m[c.coin.slice(3)];
-    if (!coin || !(coin.price > 0)) throw new Error(`No price for ${c.coin.slice(3)}`);
+    const coin = c.coin.startsWith('sol:') ? dex[c.coin.slice(4)] : m[c.coin.slice(3)];
+    if (!coin || !(coin.price > 0)) throw new Error(`No price for ${c.coin.slice(c.coin.indexOf(':') + 1)}`);
     const stats = sim.cardStats(c.cls, coin.price);
-    return { cls: c.cls, coin: c.coin, name: coin.name, symbol: coin.symbol, image: coin.image, price: coin.price, priceAt: coin.updatedAt, stats };
+    return { cls: c.cls, coin: c.coin, name: coin.name, symbol: coin.symbol, image: coin.image, price: coin.price, priceAt: coin.updatedAt, stats, ...(coin.dex ? { dex: true } : {}) };
   }));
 }
 
@@ -309,6 +347,12 @@ function go(m) {
   m.phase = 'countdown';
   m.startAt = Date.now() + COUNTDOWN_MS;
   m.players.forEach(p => send(p, { t: 'go', startIn: COUNTDOWN_MS }));
+}
+// the public player count: a battle counts once its countdown is over
+function countStart(m) {
+  const humans = m.players.filter(p => !p.bot).length;
+  const kind = m.bossDay ? 'raids' : m.mode === 'cup' ? 'cup' : humans > 1 ? 'duel' : 'practice';
+  for (const p of m.players) if (!p.bot) stats.countBattle(stats.playerKey(p.who), kind, p.wallet);
 }
 function send(p, obj) { if (p.ws && p.ws.readyState === 1) p.ws.send(JSON.stringify(obj)); }
 
@@ -353,6 +397,7 @@ function endMatch(m, forfeitSide = null) {
     for (const [k, d] of Object.entries(st.boss.dealt)) {
       const [owner, idx] = k.split(':').map(Number), c = st.cards[owner]?.[idx];
       if (!c || owner !== 0) continue;   // captured boss minions fight for the player, not for the boss's coin army
+      if (!c.coin.startsWith('cg:')) continue;   // the coin-army board lists CoinGecko main-list coins only
       const e = byCoin[c.coin] || (byCoin[c.coin] = { dealt: 0, symbol: c.symbol, image: c.image });
       e.dealt += d;
     }
@@ -379,6 +424,7 @@ setInterval(() => {
     const st = m.st;
     if (m.phase === 'prep' && now > m.prepDeadline) go(m);
     if (now < m.startAt) continue;
+    if (!m.counted) { m.counted = true; try { countStart(m); } catch (e) { log('stats', e.message); } }
     const due = Math.min(Math.floor((now - m.startAt) * sim.TICK_HZ / 1000) + 1, st.tick + 10);
     let sendSnap = false;
     while (st.tick < due && !st.over) {
@@ -406,6 +452,7 @@ setInterval(() => {
 // the session token travels inside the socket, never in a cookie)
 const ORIGIN_OK = /^(https:\/\/(www\.)?coinhorde\.xyz|https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/;
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 8192, verifyClient: ({ origin }) => !origin || ORIGIN_OK.test(origin) });
+const imgCache = new Map();
 const connsPerIp = new Map();
 wss.on('connection', (ws, req) => {
   const ip = ipOf(req);
@@ -491,6 +538,7 @@ wss.on('connection', (ws, req) => {
       if (msg.t === 'hello') {
         const s = sessions.get(msg.token);
         if (s) { p.wallet = s.wallet; p.name = s.wallet.slice(0, 4) + '…' + s.wallet.slice(-4); }
+        p.who = { pid: msg.pid, author: !!msg.author, headless: !!msg.headless, ip: p.ip };
         send(p, { t: 'hello', name: p.name, wallet: p.wallet });
       } else if (msg.t === 'play') {
         if (p.match || p.starting) return err('Already in a match');
@@ -537,6 +585,7 @@ wss.on('connection', (ws, req) => {
 await px.detectPlan();
 cups.initCups().catch(e => log('cups init failed', e.message));
 boss.initBoss(DATA_DIR);
+stats.initStats(DATA_DIR);
 // CW_LAZY (tests): no background CoinGecko warm-up, so the keyless queue only carries what a test asks for
 if (!process.env.CW_LAZY) boss.todayBoss().then(b => log('boss of the day', b.symbol, b.source)).catch(e => log('boss pick failed', e.message));
 if (!process.env.CW_LAZY) px.startWarm(POOL_IDS);

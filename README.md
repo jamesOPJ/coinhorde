@@ -92,10 +92,16 @@ The interface is in Traditional Chinese or English (follows the browser, switch 
 |---|---|---|
 | Daily boss: the top Trending coin, once a day | `/search/trending` + `/coins/markets` | Title screen, Daily Boss page, raid |
 | Coin search (name, ticker or Solana mint) | `/search`, `/coins/list?include_platform=true` | My Army → Search |
+| Solana tokens not on CoinGecko's main list yet (paste the mint): name, logo, DEX price, pool liquidity | `/onchain/networks/solana/tokens/{mint}?include=top_pools` (on-chain DEX data) | My Army → Search, cards tagged **DEX** |
 | Price lock for both armies, one batched call per battle | `/coins/markets?ids=…` | Countdown screen, every card |
 | Coin logos and symbols on every soldier and card | `/coins/markets` (`image`) | Battlefield, cards |
 | Wallet coins priced in USD | `/coins/markets` + Solana mint → coin id map | My Army → My Wallet |
 | Tokenized stocks and gold as soldiers (SPYx, XAUT) | `/coins/markets` | Popular list |
+
+Long-tail tokens: a pasted mint that is not on CoinGecko's main list is priced from its Solana DEX pools through
+CoinGecko's on-chain endpoints, so a token can join an army the day its first pool opens. Pools under $5,000 of
+liquidity and link/"claim" names (usually airdropped spam) are refused with the reason shown; these tokens stay off
+the coin-army board, cups and the computer's armies. This needs a CoinGecko key on the server (Demo works).
 
 The key stays on the server (`server/prices.mjs`); the browser never sees it. Calls are
 spaced, cached and held to a daily budget (300 calls a day on the free Demo plan, which allows 10,000 a month);
@@ -136,6 +142,16 @@ npm test                  # simulation tests, then API tests against its own tem
 ```
 
 The headless browser checks in `test/*.cjs` need Puppeteer (`npm i -D puppeteer`), e.g. `node test/fullmatch.cjs http://localhost:5053`.
+
+The Solana program's 21 tests (LiteSVM, no validator or network after the first build) need Rust, the Solana CLI
+and Anchor 1.2.0. On a clean Linux or macOS machine:
+
+```bash
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y && . "$HOME/.cargo/env"
+sh -c "$(curl -sSfL https://release.anza.xyz/v4.2.2/install)"     # Solana CLI (Agave 4.2.2)
+cargo install anchor-cli --version 1.2.0 --locked                 # about 10 minutes
+bash onchain/scripts/test.sh                                      # first build downloads crates; then ~6 s
+```
 
 Battles, armies, search and rooms work locally without any key. Cups need the devnet program's referee and
 faucet keys, which are not in the repo (the server log says `[cups] disabled: …` and the Cups screen says so), so try cups on https://coinhorde.xyz (Phantom set to Devnet; the

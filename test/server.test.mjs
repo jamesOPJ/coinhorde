@@ -82,6 +82,21 @@ C.send(JSON.stringify({ t: 'play', vs: 'bot', deck: [deck[0], { cls: 'knight', c
 const st4 = await C.next(m => m.t === 'start');
 ok(st4.t === 'start', 'same class with a different coin is allowed');
 C.send(JSON.stringify({ t: 'leave' }));
+// Solana tokens outside CoinGecko's main list: a sol:<mint> card passes the deck check (pricing it needs a key)
+const D = await connect();
+D.send(JSON.stringify({ t: 'play', vs: 'bot', deck: [{ cls: 'knight', coin: 'sol:4vSbybT93yC5M35SKhcQpXtthZnPTnxUaURiHB5Wm8Fu' }, deck[1], deck[2], deck[3]] }));
+const e5 = await D.next(m => m.t === 'err' || m.t === 'start');
+ok(!/Pick 4 cards/.test(e5.msg || ''), 'a sol: card passes the deck check (' + (e5.t === 'start' ? 'priced' : e5.msg) + ')');
+if (e5.t === 'start') { D.send(JSON.stringify({ t: 'leave' })); await D.next(m => m.t === 'cancelled' || m.t === 'end'); }
+D.send(JSON.stringify({ t: 'play', vs: 'bot', deck: [{ cls: 'knight', coin: 'sol:not-a-mint' }, deck[1], deck[2], deck[3]] }));
+const e6 = await D.next(m => m.t === 'err');
+ok(/Pick 4 cards/.test(e6.msg), 'a malformed sol: key is refused');
+D.close();
+// the logo proxy only fetches from GeckoTerminal's image host
+r = await fetch(BASE + '/api/img?u=' + encodeURIComponent('http://169.254.169.254/latest/meta-data'));
+ok(r.status === 400, 'logo proxy refuses other hosts');
+r = await fetch(BASE + '/api/img?u=' + encodeURIComponent('https://assets.geckoterminal.com.evil.example/x'));
+ok(r.status === 400, 'logo proxy refuses look-alike hosts');
 const health = await (await fetch(BASE + '/api/health')).json();
 ok(health.ok, 'server still healthy');
 A.close(); Bc.close(); C.close();

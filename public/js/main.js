@@ -63,12 +63,23 @@ async function refreshDeckMeta() {
 }
 
 // ---------------------------------------------------------------- network
+// a random id per browser for the public player count (/api/stats); the author's own devices opt out with #author
+function playerTag() {
+  let pid = null, author = false;
+  try {
+    if (location.hash === '#author') { localStorage.setItem('cw.author', '1'); history.replaceState(null, '', location.pathname + location.search); setTimeout(() => toast('This device is not counted in player stats', 4000), 1500); }
+    author = localStorage.getItem('cw.author') === '1';
+    pid = localStorage.getItem('cw.pid');
+    if (!pid) { pid = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('cw.pid', pid); }
+  } catch { }
+  return { pid, author, headless: !!navigator.webdriver };
+}
 function connect() {
   const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
   S.ws = ws;
   ws.onopen = () => {
     S.wsReady = true;
-    ws.send(JSON.stringify({ t: 'hello', token: S.wallet.token }));
+    ws.send(JSON.stringify({ t: 'hello', token: S.wallet.token, ...playerTag() }));
     if (S.pendingJoin) { const code = S.pendingJoin; S.pendingJoin = null; joinRoom(code); }
   };
   ws.onclose = () => {
@@ -696,6 +707,11 @@ function drawCardRaw(x, y, w, h, card, o = {}) {
     rr(ctx, x + 5, y + h - 19, w - 10, 15, 7); ctx.fillStyle = 'rgba(20,14,40,0.6)'; ctx.fill();
     text(ctx, lab, x + w / 2, y + h - 11.5, { size: fitText(ctx, lab, w - 14, 11, true), align: 'center', body: true, weight: 'bold', color: '#ffd9a8', stroke: false });
   }
+  if (card.dex || card.coin?.startsWith('sol:')) {   // priced from Solana DEX pools via CoinGecko's on-chain data
+    const by = o.budget !== null && o.budget !== undefined ? y + 21 : y + 4;
+    rr(ctx, x + w - 30, by, 26, 14, 7); ctx.fillStyle = 'rgba(20,14,40,0.8)'; ctx.fill();
+    text(ctx, 'DEX', x + w - 17, by + 7, { size: 9.5, align: 'center', body: true, weight: 'bold', color: '#9be7ff', stroke: false });
+  }
   if (o.budget !== null && o.budget !== undefined) {
     rr(ctx, x + w - 26, y + 4, 22, 14, 7); ctx.fillStyle = o.budget > 0 ? C.green2 : C.red2; ctx.fill();
     text(ctx, 'x' + o.budget, x + w - 15, y + 11, { size: 10, align: 'center', strokeW: 2 });
@@ -852,7 +868,7 @@ function drawArmy(now) {
     listTop = ly + 46;
     if (S.search.busy) note(t('search.busy'), listTop + 16);
     else if (S.search.err) note(S.search.err, listTop + 16, C.red);
-    else if (!rows.length) note(S.search.q ? t('search.none') : t('search.hint'), listTop + 16);
+    else if (!rows.length) { note(S.search.q ? t('search.none') : t('search.hint'), listTop + 16); if (!S.search.q) wrapLines(t('search.hint2'), STAGE_W - 40, 12).forEach((ln, j) => note(ln, listTop + 40 + j * 16, '#9be7ff')); }
   }
   if (S.tab === 'wallet' && !S.wallet.address) {
     note(t('wallet.need1'), listTop + 40, '#fff'); note(t('wallet.need2'), listTop + 60, '#fff');
@@ -868,13 +884,17 @@ function drawArmy(now) {
     if (chosen) { ctx.lineWidth = 2; ctx.strokeStyle = C.gold; ctx.stroke(); }
     drawToken(ctx, c.image, c.symbol, r.x + 22, y + 20, 14, 'none');
     text(ctx, c.symbol.slice(0, 10), r.x + 44, y + 13, { size: 15, strokeW: 3 });
-    text(ctx, (c.name || '').slice(0, 22), r.x + 44, y + 29, { size: 10, body: true, color: C.dim, stroke: false });
     text(ctx, fmtPrice(c.price), r.x + r.w - 8, y + 13, { size: 13, align: 'right', strokeW: 3 });
     const st = sim.cardStats(cur.cls, c.price);
-    const desc = S.tab === 'wallet' ? t('wallet.deploys', { n: c.deploys, usd: c.usd }) : !st ? '' : st.spell ? t('stat.spell', { d: st.dmg, r: st.radius.toFixed(1) }) : `${t(weightKey(st.level))} · ${t('stat.unit', { d: Math.round(st.dmg), s: (st.intervalTicks / 20).toFixed(1) })}`;
-    const dc = S.tab === 'wallet' ? (c.deploys > 0 ? C.green : C.red) : st && !st.spell ? (weightKey(st.level) === 'weight.heavy' ? '#ffcf5a' : weightKey(st.level) === 'weight.rapid' ? '#7ff0ff' : '#e7e2ff') : '#ffd9a8';
+    const desc = c.blocked ? t('dex.' + c.blocked) : S.tab === 'wallet' ? t('wallet.deploys', { n: c.deploys, usd: c.usd }) : !st ? '' : st.spell ? t('stat.spell', { d: st.dmg, r: st.radius.toFixed(1) }) : `${t(weightKey(st.level))} · ${t('stat.unit', { d: Math.round(st.dmg), s: (st.intervalTicks / 20).toFixed(1) })}`;
+    const dc = c.blocked ? '#ff8a8a' : S.tab === 'wallet' ? (c.deploys > 0 ? C.green : C.red) : st && !st.spell ? (weightKey(st.level) === 'weight.heavy' ? '#ffcf5a' : weightKey(st.level) === 'weight.rapid' ? '#7ff0ff' : '#e7e2ff') : '#ffd9a8';
     text(ctx, desc, r.x + r.w - 8, y + 29, { size: 10.5, align: 'right', body: true, weight: 'bold', color: dc, stroke: false });
-    ui.buttons.push({ id: 'coin' + c.key, ...r, focusable: false, onClick: () => { if (wouldRepeat(S.slot, cur.cls, c.key)) return; cur.coin = c.key; S.coinMeta.set(c.key, c); saveDeck(); play('click'); } });
+    // the name gets whatever room the stats line leaves
+    let nm = (c.name || '').slice(0, 22) + (c.dex ? ' · ' + t('dex.tag') : '');
+    const room = r.w - 74 - measure(ctx, desc, 10.5, true);
+    while (nm.length > 3 && measure(ctx, nm, 10, true) > room) nm = nm.slice(0, -2) + '…';
+    text(ctx, nm, r.x + 44, y + 29, { size: 10, body: true, color: c.dex ? '#9be7ff' : C.dim, stroke: false });
+    ui.buttons.push({ id: 'coin' + c.key, ...r, focusable: false, onClick: () => { if (c.blocked) { toast(t('dex.' + c.blocked), 3000); return; } if (wouldRepeat(S.slot, cur.cls, c.key)) return; cur.coin = c.key; S.coinMeta.set(c.key, c); saveDeck(); play('click'); } });
   });
   ctx.restore();
   if (rows.length > maxRows) text(ctx, t('scroll', { a: S.listScroll + 1, b: Math.min(rows.length, S.listScroll + maxRows), n: rows.length }), 14, ly + lh + 10, { size: 10, body: true, color: C.dim, stroke: false });

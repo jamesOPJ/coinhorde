@@ -197,6 +197,12 @@ export async function search(q) {
     if (isMint) {
       const map = await mintMap();
       if (map.has(q)) ids = [map.get(q)];
+      else if (hasOnchain()) {
+        let d = null;
+        try { d = await dexToken(q, 120e3); } catch { }   // not a token CoinGecko knows: no results
+        if (d?.why === 'listed') ids = [d.coin.cgId];
+        else if (d) { rows = [dexRow(d)]; searchCache.set(k, { at: Date.now(), rows }); return rows; }
+      }
     } else {
       const r = await cg(`/search?query=${encodeURIComponent(q)}`, { tries: 1 });
       ids = (r?.coins || []).slice(0, 12).map(c => c.id);
@@ -209,6 +215,43 @@ export async function search(q) {
   }
   searchCache.set(k, { at: Date.now(), rows });
   return rows;
+}
+
+// ---------- Solana tokens that are not on CoinGecko's main list (CoinGecko on-chain DEX data) ----------
+// Someone pastes a mint; CoinGecko's on-chain endpoints give its name, logo and DEX price. Thin pools and
+// link/"claim" names (usually airdropped spam) are refused. Main-list coins keep their cg: key.
+export const MIN_DEX_LIQ_USD = 5000;
+const SPAM = /(https?:|www\.|t\.me|\.(com|io|xyz|net|org|app|fun|gg)\b|claim|airdrop|reward|visit|voucher|free\s)/i;
+const dexCache = new Map();   // mint -> { at, coin, why }
+const cleanText = s => String(s || '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim();
+export const isMint = s => typeof s === 'string' && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s);
+export async function dexToken(mint, maxAgeMs = freshMs()) {
+  if (!isMint(mint)) throw new Error('Not a Solana mint address');
+  if (!hasOnchain()) throw new Error('Tokens outside CoinGecko\'s main list need a CoinGecko API key on this server');
+  const c = dexCache.get(mint);
+  if (c && Date.now() - c.at < maxAgeMs) return c;
+  const r = await cg(`/onchain/networks/solana/tokens/${mint}?include=top_pools`, { tries: 1 });
+  const a = r?.data?.attributes;
+  if (!a) throw new Error('CoinGecko has no DEX data for this token');
+  const liq = (r.included || []).filter(x => x.type === 'pool').reduce((sum, x) => sum + (Number(x.attributes?.reserve_in_usd) || 0), 0);
+  const price = Number(a.price_usd), name = cleanText(a.name).slice(0, 40), symbol = cleanText(a.symbol).replace(/^\$/, '').toUpperCase().slice(0, 12);
+  let why = null;
+  if (a.coingecko_coin_id) why = 'listed';
+  else if (!(price > 0)) why = 'noprice';
+  else if (liq < MIN_DEX_LIQ_USD) why = 'thin';
+  else if (!symbol || SPAM.test(name + ' ' + symbol)) why = 'spam';
+  const img = typeof a.image_url === 'string' && /^https:\/\/assets\.geckoterminal\.com\/[A-Za-z0-9._\/-]{4,200}$/.test(a.image_url) ? a.image_url : null;
+  const coin = { key: 'sol:' + mint, id: mint, name: name || symbol, symbol: symbol || '?', image: img ? '/api/img?u=' + encodeURIComponent(img) : null,
+    price: price > 0 ? price : 0, updatedAt: new Date().toISOString(), rank: null, dex: true, liq: Math.round(liq), cgId: a.coingecko_coin_id || null };
+  const out = { at: Date.now(), coin, why };
+  dexCache.set(mint, out);
+  if (dexCache.size > 500) dexCache.delete(dexCache.keys().next().value);
+  return out;
+}
+// the row the army screen shows; a refused token comes back with blocked = the reason, so the player sees why
+export function dexRow({ coin, why }) {
+  const { cgId, ...pub } = coin;
+  return why ? { ...pub, blocked: why } : pub;
 }
 
 export function publicCoin(m) {
