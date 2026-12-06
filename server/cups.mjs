@@ -68,6 +68,8 @@ export async function initCups() {
   if (!config) { cupStats.reason = 'program not set up on this cluster yet'; log(cupStats.reason); }
   if (config && !referee) cupStats.reason = 'referee key missing: cups would never be settled';
   cupStats.enabled = !!config && testCoins.length > 0 && !!referee;
+  if (config && referee && !testCoins.length) cupStats.reason = 'test coin list missing (data/test-coins.json)';
+  if (!cupStats.enabled) log('disabled:', cupStats.reason, '- cups need the referee key in keys/ (not in the public repo); the rest of the game works. Try cups at https://coinhorde.xyz');
   setInterval(() => refresh().catch(e => noteError('refresh', e)), 20000).unref();
   setInterval(() => settleDue().catch(e => noteError('settle', e)), 30000).unref();
   setInterval(() => refreshBalances().catch(e => noteError('balances', e)), 5 * 60e3).unref();

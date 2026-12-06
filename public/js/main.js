@@ -383,6 +383,7 @@ function onEvents(evs, w, now, loud) {
   };
   for (const e of evs) {
     if (e.k === 'spawn') {
+      if (loud && S.match && e.side !== S.match.side && e.cls === 'golem' && !localStorage.getItem('cw.tip.golem')) { localStorage.setItem('cw.tip.golem', '1'); toast(t('hint.golem'), 4500); }
       if (S.match && e.side === S.match.side && S.match.pending?.length) S.match.pending.shift();
       const [x, y] = W2S(e.x, e.y, w.flip);
       burst(x, y + 6, '#f3e2b8', 10, 70, 420, 60, 2.2);
@@ -686,13 +687,14 @@ function drawCardRaw(x, y, w, h, card, o = {}) {
   text(ctx, fmtPrice(card.price), x + w / 2, y + h - (big ? 29 : 25), { size: fitText(ctx, fmtPrice(card.price), w - 10, 10, true), align: 'center', body: true, weight: 'bold', color: '#fff3d0', strokeW: 2.4 });
   if (s && !s.spell) {
     const wk = weightKey(s.level), wc = wk === 'weight.heavy' ? '#ffcf5a' : wk === 'weight.rapid' ? '#7ff0ff' : '#e7e2ff';
-    const lab = `${t(wk)} ${Math.round(s.dmg)}/${(s.intervalTicks / 20).toFixed(1)}s`;
-    rr(ctx, x + 5, y + h - 18, w - 10, 13, 6); ctx.fillStyle = 'rgba(20,14,40,0.55)'; ctx.fill();
-    text(ctx, lab, x + w / 2, y + h - 11.5, { size: fitText(ctx, lab, w - 14, 9.5, true), align: 'center', body: true, weight: 'bold', color: wc, stroke: false });
+    // colour says heavy (gold) / rapid (cyan); the words are on the army list
+    const lab = `${Math.round(s.dmg)} / ${(s.intervalTicks / 20).toFixed(1)}s`;
+    rr(ctx, x + 5, y + h - 19, w - 10, 15, 7); ctx.fillStyle = 'rgba(20,14,40,0.6)'; ctx.fill();
+    text(ctx, lab, x + w / 2, y + h - 11.5, { size: fitText(ctx, lab, w - 14, 11, true), align: 'center', body: true, weight: 'bold', color: wc, stroke: false });
   } else if (s) {
-    const lab = `${s.dmg} · r${s.radius.toFixed(1)}`;
-    rr(ctx, x + 5, y + h - 18, w - 10, 13, 6); ctx.fillStyle = 'rgba(20,14,40,0.55)'; ctx.fill();
-    text(ctx, lab, x + w / 2, y + h - 11.5, { size: 9.5, align: 'center', body: true, weight: 'bold', color: '#ffd9a8', stroke: false });
+    const lab = t('card.area', { d: s.dmg });
+    rr(ctx, x + 5, y + h - 19, w - 10, 15, 7); ctx.fillStyle = 'rgba(20,14,40,0.6)'; ctx.fill();
+    text(ctx, lab, x + w / 2, y + h - 11.5, { size: fitText(ctx, lab, w - 14, 11, true), align: 'center', body: true, weight: 'bold', color: '#ffd9a8', stroke: false });
   }
   if (o.budget !== null && o.budget !== undefined) {
     rr(ctx, x + w - 26, y + 4, 22, 14, 7); ctx.fillStyle = o.budget > 0 ? C.green2 : C.red2; ctx.fill();
@@ -1108,6 +1110,7 @@ function drawResult(now) {
   if (R.bases && S.match) text(ctx, t('res.hp', { a: Math.max(0, Math.round(R.bases[S.match.side])), b: Math.max(0, Math.round(R.bases[1 - S.match.side])) }), cx, y + 76, { size: 12.5, align: 'center', body: true, color: C.dim, stroke: false });
   const bw = 260, bx = cx - bw / 2, by = y + 106 + (R.cup || R.levelChange ? 22 : 0);
   drawMvp(R, cx, bw, by, y, now);
+  ctx.globalAlpha = Math.min(1, Math.max(0.15, (now - R.shownAt - 250) / 650));
   button('share', bx + bw - 78, by, 78, 60, t('btn.share'), () => { play('click'); doShare(R); }, { skin: 'purple', size: 17 });
   button('again', bx, by, bw - 86, 60, R.cup ? t('cups.again') : t('res.again'), () => { const cupId = R.cup; S.match = null; S.result = null; if (cupId && S.cupLast) playCup(S.cupLast); else if (S.room) { S.room = null; S.screen = 'title'; } else playVsBot(); }, { skin: 'gold', size: R.cup ? 22 : 26 });
   button('toarmy', bx, by + 70, bw, 48, t('res.army'), () => { play('click'); S.armyFor = R.cup && S.cupLast ? S.cupLast : null; S.armyFrom = null; S.match = null; S.result = null; S.screen = 'army'; }, { skin: 'green' });
@@ -1117,6 +1120,7 @@ function drawResult(now) {
     button('verify', bx, by + 182, bw, 48, label, verifyReplay, { skin: R.verify === 'ok' ? 'green' : R.verify === 'bad' ? 'red' : 'grey' });
     text(ctx, t('res.verifyDesc'), cx, by + 244, { size: 11, align: 'center', body: true, color: C.dim, stroke: false });
   }
+  ctx.globalAlpha = 1;
 }
 function crown(x, y, now) {
   const b = Math.sin(now / 300) * 3;
@@ -1250,7 +1254,10 @@ function drawCups(now) {
   text(ctx, t('cups.phantom'), cx, 114, { size: 10.5, align: 'center', body: true, weight: 'bold', color: '#ffe3a0', stroke: false });
   text(ctx, t('cups.note'), cx, 130, { size: fitText(ctx, t('cups.note'), 340, 10, true), align: 'center', body: true, color: C.dim, stroke: false });
   const cfg = S.cups.cfg;
-  if (cfg && !cfg.enabled) text(ctx, t('cups.off'), cx, 220, { size: 16, align: 'center', body: true, weight: 'bold' });
+  if (cfg && !cfg.enabled) {
+    text(ctx, t('cups.off'), cx, 210, { size: 16, align: 'center', body: true, weight: 'bold' });
+    if (location.hostname !== 'coinhorde.xyz') text(ctx, t('cups.offLocal'), cx, 236, { size: fitText(ctx, t('cups.offLocal'), STAGE_W - 40, 12, true), align: 'center', body: true, color: C.dim, stroke: false });
+  }
   else if (!S.cups.list.length) text(ctx, S.cups.loading ? '…' : t('cups.none'), cx, 220, { size: 16, align: 'center', body: true, weight: 'bold' });
   const nowS = Date.now() / 1000;
   // a prize waiting to be claimed comes first, then live cups; 3 to a page
@@ -1302,7 +1309,8 @@ function drawCupDetail(c) {
   });
   if (!(c.top || []).length) text(ctx, '—', cx, y + 110, { size: 16, align: 'center' });
   text(ctx, t('cups.rules'), x + 20, y + 400, { size: 18, color: C.gold });
-  ['cups.r1', 'cups.r2', 'cups.r3', 'cups.r4'].forEach((k, i) => text(ctx, `${i + 1}. ${t(k)}`, x + 20, y + 428 + i * 36, { size: fitText(ctx, `${i + 1}. ${t(k)}`, w - 40, 11.5, true), body: true, weight: 'bold', color: '#fff', stroke: false }));
+  let ry = y + 422;
+  ['cups.r1', 'cups.r2', 'cups.r3', 'cups.r4'].forEach((k, i) => { const ls = wrapLines(`${i + 1}. ${t(k)}`, w - 40, 12); ls.forEach((ln, j) => text(ctx, ln, x + 20, ry + j * 15, { size: 12, body: true, weight: 'bold', color: '#fff', stroke: false })); ry += ls.length * 15 + 10; });
   button('closeDetail', cx - 70, y + h - 62, 140, 44, t('btn.back'), () => { play('click'); S.cups.detail = null; }, { skin: 'grey' });
 }
 function drawHost(now) {
@@ -1405,6 +1413,7 @@ function onDown(ev) {
   const p = toStage(ev.clientX, ev.clientY);
   if (S.screen === 'offline') { location.reload(); return; }
   if (S.screen === 'battle' && battlePointer('down', p)) return;
+  if (S.screen === 'result' && performance.now() - (S.result?.shownAt || 0) < 900) return;   // taps meant for the battle
   const b = [...ui.buttons].reverse().find(b => !b.disabled && hit(b, p));
   ui.pressed = b ? { id: b.id, inside: true, b } : null;
   drag = S.screen === 'army' && S.listRect && hit(S.listRect, p) ? { y: p.y, scroll: S.listScroll, moved: false } : null;
@@ -1630,6 +1639,7 @@ function drawRaidResult(R, cx, now) {
   if (sub) text(ctx, sub, cx, y + 124, { size: fitText(ctx, sub, G.W - 30, 12, true), align: 'center', body: true, color: '#e8e0ff', stroke: false });
   const bw = 260, bx = cx - bw / 2, by = y + 140;
   drawMvp(R, cx, bw, by, y, now);
+  ctx.globalAlpha = Math.min(1, Math.max(0.15, (now - R.shownAt - 250) / 650));
   button('share', bx + bw - 78, by, 78, 60, t('btn.share'), () => { play('click'); doShare(R); }, { skin: 'purple', size: 17 });
   button('again', bx, by, bw - 86, 60, t('res.again'), () => { S.match = null; S.result = null; playBoss(); }, { skin: 'gold', size: 24 });
   button('board', bx, by + 70, bw, 48, t('res.board'), () => { play('click'); S.match = null; S.result = null; openBoss(); }, { skin: 'purple' });
@@ -1638,6 +1648,7 @@ function drawRaidResult(R, cx, now) {
     const label = R.verify === 'ok' ? t('res.verified') : R.verify === 'bad' ? t('res.mismatch') : R.verify === 'running' ? t('res.checking') : t('res.verify');
     button('verify', bx, by + 182, bw, 48, label, verifyReplay, { skin: R.verify === 'ok' ? 'green' : R.verify === 'bad' ? 'red' : 'grey' });
   }
+  ctx.globalAlpha = 1;
 }
 
 
@@ -1871,4 +1882,16 @@ function drawMissions(now) {
   text(ctx, t('mis.how'), cx, sy + 58, { size: fitText(ctx, t('mis.how'), STAGE_W - 40, 12, true), align: 'center', body: true, color: '#e8e0ff', stroke: false });
   button('misBattle', cx - 125, 712, 250, 54, t('btn.battle'), playVsBot, { skin: 'gold', size: 24 });
   button('misBoss', cx - 125, 772, 250, 46, t('btn.boss'), openBoss, { skin: 'purple', size: 20 });
+}
+
+// split a line into at most two lines that fit the width (words for English, characters for Chinese)
+function wrapLines(str, maxW, size) {
+  if (measure(ctx, str, size, true) <= maxW) return [str];
+  const parts = /\s/.test(str) ? str.split(/(\s+)/) : [...str];
+  let a = '';
+  for (let i = 0; i < parts.length; i++) {
+    if (measure(ctx, a + parts[i], size, true) > maxW && a.trim()) return [a.trimEnd(), parts.slice(i).join('').trimStart()];
+    a += parts[i];
+  }
+  return [a];
 }
