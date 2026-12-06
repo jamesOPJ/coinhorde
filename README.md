@@ -4,8 +4,8 @@ A real-time 2D battle game where any coin can join your army. When a battle star
 both armies' coin prices are locked from CoinGecko, and the price decides how each
 soldier fights:
 
-- **Pricey coin → big, slow hits that knock enemies back.** With BTC at $90,000 a Bitcoin knight swings for 106 every 3 s.
-- **Cheap coin → rapid light hits and faster feet.** With BONK at $0.00002 a BONK knight jabs for 27 every 0.75 s.
+- **Pricey coin → big, slow hits that knock enemies back.** With BTC at $43,000 a Bitcoin knight swings for 101 every 2.8 s.
+- **Cheap coin → rapid light hits and faster feet.** With BONK at $0.0000017 a BONK knight jabs for 23 every 0.65 s.
 
 The soldier *is* the coin: its CoinGecko logo is the body, the class adds a helmet and sword,
 a bow, a wizard hat, stone armor or wings, and pricier coins are drawn bigger.
@@ -26,7 +26,7 @@ different; the same class with two different coins is allowed (a heavy and a rap
 The red dashed ring is where the boss will slam next; the side panels show each coin's locked price and damage.
 
 **Why:** a long-tail coin's community has little to do together besides watching the chart. Coinhorde gives
-any of CoinGecko's 21,000+ coins (7,000+ of them Solana mints) an army the day it lists, and gives the coin's team
+any of CoinGecko's 21,000+ coins (nearly 7,000 of them Solana tokens) an army the day it lists, and gives the coin's team
 a cheap way to reward holders: card games like Gib.meme sell packs and quest boards like Galxe pay for clicks;
 here a coin's team only puts up a prize and a flat fee, holders play free, and there is no card art, mint or listing deal.
 
@@ -110,7 +110,7 @@ past the budget the server answers from cache instead of calling. Prices shown w
 The server runs the battle; browsers only send "deploy card X at (x, y)". Each finished
 battle is saved as a replay (locked prices + every input). **Verify replay** on the result
 screen downloads it and re-runs the whole battle in your browser with the same simulation
-code (`server/sim.mjs`), so anyone can check the winner.
+code (`server/sim.mjs`), so anyone can re-check that the result follows from the recorded moves and locked prices.
 
 ## Run it yourself
 

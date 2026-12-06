@@ -1,5 +1,6 @@
 // Touch test of the army screen: tap a card slot, tap a coin row, check the deck changed.
 const puppeteer = require(process.env.PUPPETEER || 'puppeteer');
+require('fs').mkdirSync(__dirname + '/shots', { recursive: true });
 (async () => {
   const browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox'] });
   const page = await browser.newPage();

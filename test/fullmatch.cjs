@@ -1,5 +1,6 @@
 // Plays one whole match against the bot (spamming cards), then checks the result screen and replay verification.
 const puppeteer = require(process.env.PUPPETEER || 'puppeteer');
+require('fs').mkdirSync(__dirname + '/shots', { recursive: true });
 const base = process.argv[2] || 'http://localhost:5053';
 (async () => {
   const browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox'] });

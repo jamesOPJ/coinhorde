@@ -1,5 +1,6 @@
 // Headless check: open the game on a phone-sized screen, take screenshots of each screen, collect console errors.
 const puppeteer = require(process.env.PUPPETEER || 'puppeteer');
+require('fs').mkdirSync(__dirname + '/shots', { recursive: true });
 const base = process.argv[2] || 'http://localhost:5053';
 (async () => {
   const browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });

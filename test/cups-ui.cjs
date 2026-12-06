@@ -1,5 +1,6 @@
 // UI walk-through of cups on the local test server (:5063) with a fake Phantom that signs with a throwaway key.
 const puppeteer = require(process.env.PUPPETEER || 'puppeteer');
+require('fs').mkdirSync(__dirname + '/shots', { recursive: true });
 const crypto = require('crypto');
 const BASE = process.argv[2] || 'http://127.0.0.1:5063';
 (async () => {
