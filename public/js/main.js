@@ -1621,7 +1621,7 @@ function drawRaidResult(R, cx, now) {
   if (r.medal) drawMedal(cx + (G.land ? 250 : 120), y - 58, r.medal, now);
   const sl = t('res.score', { s: fmtN(r.score) }) + (r.rank ? ' · ' + t('res.rank', { r: r.rank }) : '') + (R.newBest && R.prevBest ? ' · ' + t('res.newBest') : '');
   text(ctx, sl, cx, y + 80, { size: fitText(ctx, sl, G.W - 30, 19), align: 'center', color: C.gold, strokeW: 4 });
-  const beat = r.short ? t('res.raidShort') : r.raids > 1 ? t('res.beat', { p: r.beat, n: fmtN(r.raids - 1) }) : t('res.firstRaid');
+  const beat = r.short ? t('res.raidShort') : r.raids > 1 ? t('res.beat', { p: r.beat, n: fmtN(r.raids - 1) }) : r.raids === 1 ? t('res.firstRaid') : '';
   text(ctx, beat, cx, y + 104, { size: fitText(ctx, beat, G.W - 30, 13.5, true), align: 'center', body: true, weight: 'bold', color: '#a9f3ff', strokeW: 3 });
   const next = r.killed ? null : r.dealt < sim.BOSS.hp * 0.3 ? ['medal.bronze', sim.BOSS.hp * 0.3] : r.dealt < sim.BOSS.hp * 0.6 ? ['medal.silver', sim.BOSS.hp * 0.6] : ['medal.gold', sim.BOSS.hp];
   const hint = next && !r.short ? t('res.nextMedal', { m: t(next[0]), d: fmtN(next[1] - r.dealt) }) : '';
