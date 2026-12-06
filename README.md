@@ -89,7 +89,7 @@ The interface is in Traditional Chinese or English (follows the browser, switch 
 The key stays on the server (`server/prices.mjs`); the browser never sees it. Calls are
 spaced, cached and held to a daily budget (300 calls a day on the free Demo plan, which allows 10,000 a month);
 past the budget the server answers from cache instead of calling. Prices shown with
-"Data provided by CoinGecko" attribution (tap it to open coingecko.com/en/api) on the title, army, boss and battle screens and the desktop side panels.
+"Data by CoinGecko API" attribution (the hackathon's wording; tap it to open coingecko.com/en/api) on the title, army, cups, boss and battle screens and the desktop side panels.
 
 ## How Solana is used
 

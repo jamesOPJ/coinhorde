@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const DATA = path.join(ROOT, 'data');
+const DATA = process.env.CW_DATA || path.join(ROOT, 'data');   // same data folder as the rest of the server
 
 export function loadEnv() {
   const f = path.join(ROOT, '.env');
@@ -228,6 +228,7 @@ export async function mintMap() {
       list = await cg('/coins/list?include_platform=true');
       // a broken 200 (not a list, or a short one) must never replace a good cached list for 24 h
       if (!Array.isArray(list) || list.length < 5000) throw new Error('CoinGecko coin list looks wrong');
+      fs.mkdirSync(DATA, { recursive: true });                 // a fresh clone has no data/ yet
       fs.writeFileSync(f + '.tmp', JSON.stringify(list));
       fs.renameSync(f + '.tmp', f);
     } catch (e) {
@@ -285,13 +286,16 @@ export async function holdings(wallet) {
       if (info?.mint && amt > 0) amounts.set(info.mint, (amounts.get(info.mint) || 0) + amt);
     }
   }
-  const map = await mintMap();
+  // the 21,000-coin list is only needed for tokens other than SOL; if it cannot be loaded, SOL still counts
+  const WSOL = 'So11111111111111111111111111111111111111112';
+  let map = new Map([[WSOL, 'solana']]);
+  if ([...amounts.keys()].some(m => m !== WSOL)) { try { map = await mintMap(); } catch { /* SOL only */ } }
   const byId = new Map();
   for (const [mint, amt] of amounts) {
     const id = map.get(mint);
     if (id) byId.set(id, { id, mint, amount: (byId.get(id)?.amount || 0) + amt });
   }
-  const m = byId.size ? await markets([...byId.keys()], 60e3) : {};
+  const m = byId.size ? await markets([...byId.keys()], freshMs(), { staleOkMs: 3600e3 }) : {};
   const rows = [];
   for (const h of byId.values()) {
     const c = m[h.id];

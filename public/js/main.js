@@ -1240,6 +1240,7 @@ function drawCups(now) {
   const cx = STAGE_W / 2;
   button('back', 8, 8, 78, 38, t('btn.back'), () => { play('click'); S.screen = 'title'; }, { skin: 'grey', size: 16 });
   text(ctx, t('cups.title'), cx + 20, 27, { size: 26, align: 'center', color: C.gold });
+  text(ctx, t('data'), STAGE_W - 10, 47, { size: 9, align: 'right', body: true, color: C.dim, stroke: false }); cgLink(STAGE_W - 120, 38, 112, 18);
   if (!S.wallet.address) {
     button('cwallet', 20, 56, STAGE_W - 40, 46, S.wallet.busy ? t('btn.walletBusy') : t('btn.wallet'), connectWallet, { skin: 'purple' });
   } else {

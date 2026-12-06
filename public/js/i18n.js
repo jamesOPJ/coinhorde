@@ -256,7 +256,7 @@ const D = {
   'hint.card': ['點一張卡,再點藍色的半邊', 'TAP A CARD, THEN TAP YOUR HALF'],
   'hint.field': ['現在點藍色的半邊', 'NOW TAP THE BLUE HALF'],
   'x2': ['能量 x2', 'ENERGY x2'],
-  'data': ['Data provided by CoinGecko', 'Data provided by CoinGecko'],
+  'data': ['Data by CoinGecko API', 'Data by CoinGecko API'],   // the hackathon's required wording
   'loot': ['戰利品', 'LOOT'],
   'loot.mine': ['搶到 {c}', 'CAPTURED {c}'],
   'loot.theirs': ['被搶走 {c}', 'THEY TOOK {c}'],
