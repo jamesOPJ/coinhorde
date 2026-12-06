@@ -1,8 +1,29 @@
-# Coinhorde — every coin is a soldier
+# Coinhorde — play as your coin
 
-A real-time 2D battle game where any coin can join your army. When a battle starts,
-both armies' coin prices are locked from CoinGecko, and the price decides how each
-soldier fights:
+**Play as your coin: any of CoinGecko's 21,000+ coins becomes a soldier, and its price decides how it fights.**
+Free 3-minute battles, no wallet needed.
+
+**Play: https://coinhorde.xyz** — press **BATTLE** and you are fighting in under a minute, on a phone or a computer.
+No signup and no wallet (a Solana wallet is only needed for cups, with Phantom set to Devnet).
+
+**Who it is for**
+
+- **Holders of long-tail coins.** Football fans can play as their club in a video game; a small coin's holders have
+  nothing like that, only the chart. Here your coin is a soldier, any coin works the day CoinGecko lists it
+  (nearly 7,000 Solana tokens included), and every day the whole game fights the same boss, with each coin's army
+  climbing a shared board.
+- **Coin teams that want to reward holders.** Host a cup: lock a prize in your own token in our Solana program and
+  pay a flat 0.05 SOL fee. Holders play free, only the top 3 can claim, and if the cup is never settled the team takes
+  the whole prize back after 7 days. Quest boards like Galxe pay holders for clicks and card games like Gib.meme sell
+  packs; a cup is just a prize and a fee (no card art, mint or listing deal), and holders compete at something.
+
+| Title (phone) | Daily boss (phone) | Boss raid (desktop) |
+|---|---|---|
+| <img src="docs/boss-title-phone.png" width="220"> | <img src="docs/boss-page-phone-en.png" width="220"> | <img src="docs/boss-raid-desktop.png" width="420"> |
+
+The red dashed ring is where the boss will slam next; the side panels show each coin's locked price and damage.
+
+**How the price shapes a soldier.** When a battle starts, both armies' coin prices are locked from CoinGecko:
 
 - **Pricey coin → big, slow hits that knock enemies back.** With BTC at $43,000 a Bitcoin knight swings for 101 every 2.8 s.
 - **Cheap coin → rapid light hits and faster feet.** With BONK at $0.0000017 a BONK knight jabs for 23 every 0.65 s.
@@ -16,19 +37,6 @@ their soldiers move faster. Picking which coin goes with which class is the game
 the winning band depends on the army: pricey coins win mixed armies (67%), mid-price coins win tank armies (63%),
 cheap and mid-price coins win rush armies (55–61%)). Each card in an army must be
 different; the same class with two different coins is allowed (a heavy and a rapid knight).
-
-**Play: https://coinhorde.xyz** (phone or desktop; cups need Phantom set to Solana Devnet)
-
-| Title (phone) | Daily boss (phone) | Boss raid (desktop) |
-|---|---|---|
-| <img src="docs/boss-title-phone.png" width="220"> | <img src="docs/boss-page-phone-en.png" width="220"> | <img src="docs/boss-raid-desktop.png" width="420"> |
-
-The red dashed ring is where the boss will slam next; the side panels show each coin's locked price and damage.
-
-**Why:** a long-tail coin's community has little to do together besides watching the chart. Coinhorde gives
-any of CoinGecko's 21,000+ coins (nearly 7,000 of them Solana tokens) an army the day it lists, and gives the coin's team
-a cheap way to reward holders: card games like Gib.meme sell packs and quest boards like Galxe pay for clicks;
-here a coin's team only puts up a prize and a flat fee, holders play free, and there is no card art, mint or listing deal.
 
 Built for **Long Tail: a Coingecko API Hackathon on Solana** (Consumer Apps track).
 Everything in this repo was built from 1 Dec 2026.
@@ -58,7 +66,8 @@ a player-like bot beats the Rookie 90%, the Veteran 48% and the Ace 10% of the t
 Raids give medals (bronze at 30% of the boss's HP, silver at 60%, gold for the kill), tell you what share of today's
 raids you beat and your personal best (kept on the device, so no wallet is needed), and every result screen names your
 MVP card: which coin and class did the most damage. Three daily missions (the same for everyone, new each UTC day)
-build a streak, and any result can be shared as a picture card to X, Telegram, LINE, Threads or the phone's share sheet.
+build a streak, and any result makes a picture card: on a phone it goes out through the share sheet; on a computer
+you save the picture or post the link to X, Telegram, LINE or Threads.
 
 **My Army** lets you pick a class and a coin for each of your 4 cards: popular coins,
 a search over every coin CoinGecko lists, or the coins in your own Solana wallet.
@@ -71,6 +80,8 @@ a search over every coin CoinGecko lists, or the coins in your own Solana wallet
    That card deploys once per $1 you hold (up to 30); your other cards are unlimited. Nothing is moved or spent, the wallet is only read.
 3. Win vs a player = 3 points, vs the bot = 1 point (you play the bot if nobody else is queuing for 15 s).
 4. When the cup ends the game server, as the cup's referee, writes the top 3 on chain; winners claim 50% / 30% / 20% straight from the program with their wallet.
+   If the referee never settles, the team can take the whole prize back 7 days after the end; prizes nobody claims
+   go back to the team after 30 days. A cup cancelled before it starts returns the prize (the fee is kept).
 5. The hackathon build uses test tokens that stand in for BONK, WIF and POPCAT, priced from the real coins on CoinGecko. The in-game faucet gives $25 of test tokens and a little devnet SOL, so anyone can try the whole loop for free.
 
 The interface is in Traditional Chinese or English (follows the browser, switch on the title screen).
@@ -127,7 +138,7 @@ npm test                  # simulation tests, then API tests against its own tem
 The headless browser checks in `test/*.cjs` need Puppeteer (`npm i -D puppeteer`), e.g. `node test/fullmatch.cjs http://localhost:5053`.
 
 Battles, armies, search and rooms work locally without any key. Cups need the devnet program's referee and
-faucet keys, which are not in the repo, so try cups on https://coinhorde.xyz (Phantom set to Devnet; the
+faucet keys, which are not in the repo (the server log says `[cups] disabled: …` and the Cups screen says so), so try cups on https://coinhorde.xyz (Phantom set to Devnet; the
 in-game faucet gives test tokens and a little devnet SOL).
 
 `.env` names:

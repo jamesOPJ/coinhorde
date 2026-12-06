@@ -152,9 +152,9 @@ solana program show 2T7BudvNDBhV2CiZCkaPCRB6ZDB15wytXWvheTuWJjZQ -u devnet      
 # optional: publish the IDL on-chain
 anchor idl init --filepath target/idl/coinwar_cup.json --provider.cluster devnet \
   --provider.wallet keys/devnet-deployer.json 2T7BudvNDBhV2CiZCkaPCRB6ZDB15wytXWvheTuWJjZQ
-# config: treasury = platform wallet, referee = game server's signing key, fee in lamports (0.1 SOL here)
+# config: treasury = platform wallet, referee = game server's signing key, fee in lamports (0.05 SOL, as on devnet now)
 RPC_URL=https://api.devnet.solana.com WALLET=keys/devnet-deployer.json \
-  TREASURY=<treasury pubkey> REFEREE=<game server pubkey> FEE_LAMPORTS=100000000 node client/init-config.mjs
+  TREASURY=<treasury pubkey> REFEREE=<game server pubkey> FEE_LAMPORTS=50000000 node client/init-config.mjs
 ```
 
 The treasury must be an existing account (or the fee must be at least the rent-exempt minimum, 0.00089 SOL),
