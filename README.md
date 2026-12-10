@@ -6,6 +6,8 @@ Free 3-minute battles, no wallet needed.
 **Play: https://coinhorde.xyz** — press **BATTLE** and you are fighting in under a minute, on a phone or a computer.
 No signup and no wallet (a Solana wallet is only needed for cups, with Phantom set to Devnet).
 
+**Video (1:53): https://youtu.be/Bi1v9AwRQYw** — a 49-second trailer, then a narrated walkthrough.
+
 **Who it is for**
 
 - **Holders of long-tail coins.** Football fans can play as their club in a video game; a small coin's holders have
@@ -188,3 +190,5 @@ in-game faucet gives test tokens and a little devnet SOL).
 ## Credits
 
 Code under the MIT License (`LICENSE`). Sound effects and map tiles by [Kenney](https://kenney.nl) (CC0). Display font Lilita One (SIL Open Font License). Market data by [CoinGecko](https://www.coingecko.com/en/api).
+Video music: "Raving Energy" by Kevin MacLeod ([incompetech.com](https://incompetech.com)), licensed under
+[Creative Commons: By Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
