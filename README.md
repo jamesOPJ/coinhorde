@@ -17,12 +17,9 @@ No signup and no wallet (a Solana wallet is only needed for cups, with Phantom s
   the whole prize back after 7 days. Quest boards like Galxe pay holders for clicks and card games like Gib.meme sell
   packs; a cup is just a prize and a fee (no card art, mint or listing deal), and holders compete at something.
 
-**First three days live (Dec 7–9, 2026, UTC).** After one X post and a small promoted boost, **127 different
-players** played **456 battles**, killed the daily boss **13 times**, and **8 came back on a later day**. In a Solana
-devnet WIF cup the top 3 were all strangers; the referee [settled it on chain](https://solscan.io/tx/5z5dD3HANTn2HyCfRHVyYmQhwaR6nUKqMrNeT58uQTnEHBzSvHPPbcDvQw9asSR7q77MwUTMqsXo9niGMhZ2x96T?cluster=devnet) and all three claimed
-their prize from the program themselves ([1st](https://solscan.io/tx/44yhhpL8Cr8VWEg8V3HeCFgcwQ5V3nt7yU2reYftj815rhcfx4qnDXHVrbHsDcMXis28aC5HqaQcmxAN6zA5WfaC?cluster=devnet), [2nd](https://solscan.io/tx/3Jn2KYbfjvdqFeWUof46kMQ16Yx7auxe3Y4xVqjcPTrVwfZPEXJzRzsZ867878JBiMmQ15BK4c2KKnGr6Y2uGHZB?cluster=devnet), [3rd](https://solscan.io/tx/5abCWCAmQ9CDogx6zhqanAtz7oTguzkZH1VGMzFuRGRiDDos55qAkwxWAEDwFyHPpHvEtDSBpYEzWYhAGGXGT1gv?cluster=devnet)).
-Counted live at https://coinhorde.xyz/api/stats: each browser keeps a random id and the server stores only its hash
-(no IPs or wallets); our own devices, headless browsers and local runs are not counted.
+**Strangers played a whole cup on chain.** In a Solana devnet WIF cup the top 3 were people we don't know; the
+referee [settled it on chain](https://solscan.io/tx/5z5dD3HANTn2HyCfRHVyYmQhwaR6nUKqMrNeT58uQTnEHBzSvHPPbcDvQw9asSR7q77MwUTMqsXo9niGMhZ2x96T?cluster=devnet) and all three claimed their prize from the program themselves
+([1st](https://solscan.io/tx/44yhhpL8Cr8VWEg8V3HeCFgcwQ5V3nt7yU2reYftj815rhcfx4qnDXHVrbHsDcMXis28aC5HqaQcmxAN6zA5WfaC?cluster=devnet), [2nd](https://solscan.io/tx/3Jn2KYbfjvdqFeWUof46kMQ16Yx7auxe3Y4xVqjcPTrVwfZPEXJzRzsZ867878JBiMmQ15BK4c2KKnGr6Y2uGHZB?cluster=devnet), [3rd](https://solscan.io/tx/5abCWCAmQ9CDogx6zhqanAtz7oTguzkZH1VGMzFuRGRiDDos55qAkwxWAEDwFyHPpHvEtDSBpYEzWYhAGGXGT1gv?cluster=devnet)).
 
 | Title (phone) | Daily boss (phone) | Boss raid (desktop) |
 |---|---|---|
